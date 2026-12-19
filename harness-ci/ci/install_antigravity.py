@@ -21,6 +21,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import sys
 import tarfile
 import tempfile
@@ -60,15 +61,15 @@ def parse_manifest(text: str) -> dict[str, str]:
     """Check a manifest has the three fields, a https storage URL and a SHA-512."""
     manifest = json.loads(text)
     release = {key: str(manifest.get(key, "")).strip() for key in ("version", "url", "sha512")}
-    if not release["version"]:
-        raise ValueError("manifest has no version")
     check_release(release)
     return release
 
 
 def check_release(release: dict[str, str]) -> None:
-    if not release["url"].startswith("https://"):
-        raise ValueError(f"archive URL is not https: {release['url']}")
+    if not re.fullmatch(r"[0-9]+(\.[0-9]+){1,3}(-[0-9A-Za-z.]+)?", release["version"]):
+        raise ValueError(f"not a version: {release['version']!r}")
+    if not release["url"].startswith(STORAGE) or ".." in release["url"]:
+        raise ValueError(f"archive URL is not under {STORAGE}: {release['url']}")
     digest = release["sha512"].lower()
     if len(digest) != 128 or any(ch not in "0123456789abcdef" for ch in digest):
         raise ValueError("sha512 is not 128 hex digits")

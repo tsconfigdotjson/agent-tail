@@ -37,6 +37,7 @@ const STATUS_INTERRUPTED: i64 = 12;
 /// `EXECUTOR_TERMINATION_REASON_*`: why an execution ended.
 const REASON_ERROR: u64 = 1;
 const REASON_USER_CANCELED: u64 = 2;
+const REASON_INVOCATION_LIMIT: u64 = 3;
 
 /// Where the database of the conversation whose transcript is at `transcript` is:
 /// `…/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl` is beside
@@ -146,6 +147,12 @@ impl AntigravityConversation {
         let (activity, error) = match execution.reason {
             REASON_USER_CANCELED => (Activity::Interrupted, None),
             REASON_ERROR => (Activity::Errored, Some(execution.error.clone().unwrap_or_else(|| "error".into()))),
+            // Stopped by the CLI after too many model calls: the transcript ends on a tool
+            // result with no answer after it. Not seen in a capture; the enum names it.
+            REASON_INVOCATION_LIMIT => (
+                Activity::Errored,
+                Some(execution.error.clone().unwrap_or_else(|| "stopped at the invocation limit".into())),
+            ),
             _ => return None,
         };
         Some(AntigravityStatus { activity, at: self.written_at.or(since)?, error, until_step: last.index + 1 })
@@ -495,6 +502,56 @@ pub(crate) mod tests {
             Some(PathBuf::from("/h/.gemini/antigravity-cli/conversations/c1.db"))
         );
         assert_eq!(antigravity_db_path(Path::new("transcript.jsonl")), None);
+    }
+
+    #[test]
+    fn the_second_call_of_a_generation_keeps_its_verdict_after_the_firsts_later_result() {
+        use crate::{ChunkCtx, Harness, ReducerOptions, SessionReducer};
+        let dir = tempfile::tempdir().unwrap();
+        // Both calls' steps are dated at dispatch; the first one's result is written later.
+        let base = 1_797_706_854;
+        let path = database_at(
+            dir.path(),
+            base,
+            &[(14, 3, None), (15, 3, None), (132, 3, Some("run_command")), (132, 9, Some("run_command"))],
+            &[],
+        );
+        let conversation = read_antigravity_db(&path).unwrap();
+        let at = |seconds: u64| crate::testutil::rfc3339((base + seconds) as f64);
+        let call = serde_json::json!({"name": "run_command", "args": {"CommandLine": "\"make\""}});
+        let lines = [
+            serde_json::json!({"step_index": 0, "type": "USER_INPUT", "status": "DONE", "created_at": at(0),
+                "content": "<USER_REQUEST>\nbuild\n</USER_REQUEST>"}),
+            serde_json::json!({"step_index": 1, "type": "PLANNER_RESPONSE", "status": "DONE", "created_at": at(1),
+                "tool_calls": [call.clone(), call]}),
+            serde_json::json!({"step_index": 2, "type": "GENERIC", "status": "DONE", "created_at": at(2),
+                "content": format!("Created At: {}\nCompleted At: {}\nok", at(2), at(9))}),
+        ];
+        let text: String = lines.iter().map(|line| format!("{line}\n")).collect();
+        let mut reducer = SessionReducer::new(Harness::Antigravity, ReducerOptions::default());
+        let transcript = Path::new("/h/.gemini/antigravity-cli/brain/c1/.system_generated/logs/transcript.jsonl");
+        let now = Timestamp::from_secs_f64((base + 12) as f64);
+        reducer.feed(text.as_bytes(), ChunkCtx { offset: 0, mtime: now, path: transcript }).unwrap();
+        reducer.set_antigravity_conversation(Some(&conversation));
+        let state = reducer.state(now);
+        assert_eq!(
+            (state.activity, state.certainty, state.reason),
+            (Activity::AwaitingApproval, crate::Certainty::Firm, crate::Reason::ComposerStatus)
+        );
+    }
+
+    #[test]
+    fn an_execution_stopped_at_the_invocation_limit_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let path =
+            database(dir.path(), &[(14, 3, None), (15, 3, None), (132, 3, Some("run_command"))], &[(3, 2, None)]);
+        let conversation = read_antigravity_db(&path).unwrap();
+        let status = conversation.status(Some(2)).unwrap();
+        assert_eq!(
+            (status.activity, status.error.as_deref()),
+            (Activity::Errored, Some("stopped at the invocation limit"))
+        );
+        assert_eq!(conversation.status(Some(3)), None, "a newer transcript step replaces it");
     }
 
     #[test]

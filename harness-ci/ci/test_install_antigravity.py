@@ -50,18 +50,21 @@ class InstallAntigravityTests(unittest.TestCase):
 
         def fetch(url):
             seen.append(url)
-            return json.dumps({"version": "1.7.0", "url": "https://example.invalid/cli.tar.gz", "sha512": "a" * 128})
+            return json.dumps({"version": "1.7.0", "url": agy.STORAGE + "1.7.0-1/cli.tar.gz", "sha512": "a" * 128})
 
         release = agy.resolve("latest", "darwin_arm64", fetch=fetch)
         self.assertEqual(release["version"], "1.7.0")
         self.assertTrue(seen[0].endswith("/manifests/darwin_arm64.json"))
 
     def test_a_manifest_without_a_digest_or_https_is_refused(self):
-        good = {"version": "1.7.0", "url": "https://example.invalid/cli.tar.gz", "sha512": "a" * 128}
+        good = {"version": "1.7.0", "url": agy.STORAGE + "1.7.0-1/cli.tar.gz", "sha512": "a" * 128}
         for bad in (
             {**good, "sha512": "abc"},
             {**good, "url": "http://example.invalid/cli.tar.gz"},
+            {**good, "url": "https://example.invalid/cli.tar.gz"},
+            {**good, "url": agy.STORAGE + "../other/cli.tar.gz"},
             {**good, "version": ""},
+            {**good, "version": "1.7.0'; echo x"},
         ):
             with self.assertRaises(ValueError):
                 agy.parse_manifest(json.dumps(bad))

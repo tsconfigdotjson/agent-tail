@@ -756,8 +756,10 @@ fn is_labelled_id_or_constant(text: &str) -> bool {
     let Some((label, value)) = text.split_once('=') else { return false };
     let is_label = !label.is_empty() && label.bytes().all(|b| b.is_ascii_lowercase() || b == b'_');
     let is_constant = value.contains('_') && value.bytes().all(|b| b.is_ascii_uppercase() || b == b'_');
-    let is_id = is_uuid_like(value)
-        || value.split_once('/').is_some_and(|(id, rest)| is_uuid_like(id) && is_kebab_identifier(rest));
+    // Only `sender` carries an id: `token=<uuid>` or `api_key=<uuid>` is still a secret.
+    let is_id = label == "sender"
+        && (is_uuid_like(value)
+            || value.split_once('/').is_some_and(|(id, rest)| is_uuid_like(id) && is_kebab_identifier(rest)));
     is_label && (is_constant || is_id)
 }
 
@@ -1465,6 +1467,10 @@ mod tests {
         let got = redact_bytes(line.as_bytes(), &RedactOptions::default(), "t");
         assert_eq!(got.report.count("secret_entropy"), 0, "{}", String::from_utf8_lossy(&got.bytes));
         assert_eq!(got.bytes, line.as_bytes());
+        // An id under any other label is not let through.
+        let secret = r#"{"content":"api_key=123e4567-e89b-42d3-a456-426614174000"}"#;
+        let got = redact_bytes(secret.as_bytes(), &RedactOptions::default(), "t");
+        assert!(got.report.count("secret_entropy") >= 1);
         // A labelled value that is neither an id nor a constant is still checked whole.
         let secret = r#"{"content":"token=Zx9Qm2Lk8Vb4Nc7Hy1Tg5Rf3Wd6Sj0Pa"}"#;
         let got = redact_bytes(secret.as_bytes(), &RedactOptions::default(), "t");

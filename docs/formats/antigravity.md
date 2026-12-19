@@ -176,8 +176,15 @@ What is taken from it, and nothing else:
 | last step is past the transcript and `CANCELED`/`INTERRUPTED` | firm `interrupted` (closed on resume after a kill) | `composer_status` |
 | last execution ended `canceled by the user`, nothing newer | firm `interrupted` | `composer_status` |
 | last execution ended in `error`, nothing newer | firm `errored` with the error text | `composer_status` |
+| last execution ended at the `invocation limit`, nothing newer | firm `errored`, "stopped at the invocation limit". **Not captured**: the reason is named by the binary's enum, and the transcript would end on a tool result | `composer_status` |
 | workspace URI | `SessionState.meta.cwd` | |
 | parent id | the conversation is a subagent | |
+
+A verdict is matched to the transcript by step index, not by time: a call's step is dated when
+its generation was dispatched, which for the second of two calls is before the first one's
+result. A background task or subagent stays listed across a new prompt, until its own report
+or the restart notice; and a subagent at work keeps a parent that has gone quiet in the
+tracker's window (a tracker started after the parent went quiet reads it on its second poll).
 
 A database verdict stops applying as soon as the transcript has a step at or past it, and
 follows the same 15-minute idle rule as a transcript state. The reason is `composer_status`,

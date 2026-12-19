@@ -547,7 +547,12 @@ impl Session {
         {
             return None;
         }
-        if at < self.last_at || !(0.0..=o.idle_after.as_secs_f64()).contains(&(now - at)) {
+        // A step status is checked against the transcript by step index each time it is set,
+        // so it needs no time comparison: a call's step is dated when its generation was
+        // dispatched, which can be before the result of the call ahead of it. Its database
+        // can also be written a moment after this poll's `now` was taken.
+        let (at, lead) = if self.db_until_step.is_some() { (at.max(self.last_at), 2.0) } else { (at, 0.0) };
+        if at < self.last_at || !(-lead..=o.idle_after.as_secs_f64()).contains(&(now - at)) {
             return None;
         }
         if self.last == Last::Question && activity == Activity::Thinking {
@@ -826,8 +831,12 @@ impl Session {
     pub(crate) fn prompt_in_order(&mut self, text: &str, t: f64) -> Option<String> {
         // A new user prompt starts a new interaction: helpers from the last one are gone.
         // Model-step turn starts are not prompts and keep their background launches.
-        self.background_agents = 0;
-        self.launched_helpers.clear();
+        // Antigravity CLI's background tasks outlive a prompt: each is closed by its own
+        // report, or by the notice written when the CLI is restarted.
+        if self.harness != Harness::Antigravity {
+            self.background_agents = 0;
+            self.launched_helpers.clear();
+        }
         self.set(Last::Prompt, t);
         let first = text.lines().map(str::trim).find(|l| !l.is_empty())?.to_string();
         self.push_log(ActivityLine::Prompt { text: first.clone() });

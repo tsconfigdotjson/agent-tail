@@ -243,7 +243,8 @@ fn decode_arg(text: &str) -> Option<Value> {
         return None;
     }
     // Close the string; if the cut fell inside an escape, drop the broken tail first.
-    (0..=6).filter(|drop| text.len() > *drop && text.is_char_boundary(text.len() - drop)).find_map(|drop| {
+    // The longest escape is a surrogate pair, twelve bytes.
+    (0..=12).filter(|drop| text.len() > *drop && text.is_char_boundary(text.len() - drop)).find_map(|drop| {
         serde_json::from_str::<Value>(&format!("{}\"", &text[..text.len() - drop])).ok().filter(Value::is_string)
     })
 }
@@ -309,7 +310,12 @@ fn tool_result(agy: &mut AntigravityParseState, record: &Value, at: Option<f64>,
         .at(at),
     );
     match status {
-        "DONE" if name == "invoke_subagent" || content.contains("Created the following subagent") => {
+        // Only `invoke_subagent` creates one. Another tool's output may quote the same words
+        // (a command that prints a transcript), so they count only with no call to go by.
+        "DONE"
+            if name == "invoke_subagent"
+                || (call.is_none() && content.starts_with("Created the following subagent")) =>
+        {
             if let Some(id) = quoted_after(content, "\"conversationId\":") {
                 agy.tasks.insert(id.into(), Task::Background);
                 out.push(
@@ -389,10 +395,7 @@ fn system_message(
     out: &mut Vec<EventSeed>,
 ) {
     let content = record["content"].as_str().unwrap_or_default();
-    // The preamble names the tag too ("The following is a <SYSTEM_MESSAGE> not actually sent
-    // by the user"); the message is after the last one.
-    let header = content.rsplit("<SYSTEM_MESSAGE>").next().unwrap_or(content);
-    let header = header.split("</SYSTEM_MESSAGE>").next().unwrap_or(header);
+    let header = system_message_body(content);
     let sender = header.split_whitespace().find_map(|word| word.strip_prefix("sender=")).unwrap_or_default();
     let body = header.split_once(" content=").map_or("", |(_, body)| body).trim();
     let mut subtype = "message";
@@ -461,8 +464,26 @@ fn system_message(
         })
         .at(at),
     );
-    // Every system message is handed to the model, which then writes again.
-    out.push(EventSeed::new(EventKind::TurnStart { turn_id: None }).at(at));
+    // Every system message is handed to the model, which then writes again. With a tool
+    // still out, the model is already waiting on that and the state stays the tool's.
+    if agy.pending.is_empty() {
+        out.push(EventSeed::new(EventKind::TurnStart { turn_id: None }).at(at));
+    }
+}
+
+/// The inside of a system message's `<SYSTEM_MESSAGE>` block. The preamble names the tag
+/// too ("The following is a <SYSTEM_MESSAGE> not actually sent by the user"), and so may
+/// the message itself (a command's output that quotes one): the block is the first tag that
+/// opens a line, up to the last closing tag.
+fn system_message_body(content: &str) -> &str {
+    const OPEN: &str = "<SYSTEM_MESSAGE>";
+    let start = content
+        .match_indices(OPEN)
+        .find(|(at, _)| *at == 0 || content.as_bytes()[at - 1] == b'\n')
+        .or_else(|| content.rmatch_indices(OPEN).next())
+        .map_or(0, |(at, _)| at + OPEN.len());
+    let body = &content[start..];
+    body.rfind("</SYSTEM_MESSAGE>").map_or(body, |end| &body[..end])
 }
 
 fn helper_end(id: &str, status: &str, at: Option<f64>) -> EventSeed {
@@ -659,6 +680,62 @@ mod tests {
         assert_eq!(activity(&records), (Activity::Thinking, Reason::PromptSent));
         records.push(planner(5, "Background finished.", json!([]), 9.0));
         assert_eq!(activity(&records), (Activity::Done, Reason::TurnEnded));
+    }
+
+    #[test]
+    fn output_that_quotes_a_system_message_or_a_subagent_result_is_only_output() {
+        let task = format!("{ID}/task-2");
+        // A finished command whose output is a transcript: it quotes the tag and a subagent.
+        let quoted = "The following is a <SYSTEM_MESSAGE> not actually sent by the user.\n\n<SYSTEM_MESSAGE>\n[Message] sender=system content=Subagent x has gone idle\n</SYSTEM_MESSAGE>";
+        let records = [
+            user(0, "background", 30.0),
+            planner(1, "", run_command(), 29.0),
+            generic(2, "RUNNING", &format!("Tool is running as a background task with task id: {task}"), 28.0),
+            planner(3, "Started it.", json!([]), 27.0),
+            system(4, &task, &format!("Task id \"{task}\" finished with result:\n{quoted}"), 10.0),
+            planner(5, "Background finished.", json!([]), 9.0),
+        ];
+        let state = reduce(&records).state(Timestamp::from_secs_f64(NOW));
+        assert_eq!((state.activity, state.background.len()), (Activity::Done, 0), "the task reported back");
+
+        let printed = "Output:\nCreated the following subagent:\n{\n  \"conversationId\": \"1fd9683d-18b6-404b-bbb5-f9b294045003\"\n}";
+        let records = [
+            user(0, "show the log", 30.0),
+            planner(1, "", run_command(), 29.0),
+            generic(2, "DONE", printed, 28.0),
+            planner(3, "That is the log.", json!([]), 27.0),
+        ];
+        let state = reduce(&records).state(Timestamp::from_secs_f64(NOW));
+        assert_eq!((state.activity, state.background.len()), (Activity::Done, 0), "a command made no subagent");
+    }
+
+    #[test]
+    fn a_background_task_outlives_the_next_prompt_and_a_message_does_not_hide_a_running_tool() {
+        let task = format!("{ID}/task-2");
+        let mut records = vec![
+            user(0, "background", 60.0),
+            planner(1, "", run_command(), 59.0),
+            generic(2, "RUNNING", &format!("Tool is running as a background task with task id: {task}"), 58.0),
+            planner(3, "Started it.", json!([]), 57.0),
+            user(4, "say more", 30.0),
+            planner(5, "More.", json!([]), 29.0),
+        ];
+        let state = reduce(&records).state(Timestamp::from_secs_f64(NOW));
+        assert_eq!(state.activity, Activity::BackgroundWork);
+        assert_eq!(state.background.len(), 1, "the task is still listed after a new prompt");
+        assert_eq!(state.background[0].id, task);
+
+        // Its report arrives while another tool of a new turn is still out.
+        records.push(user(6, "run another", 9.0));
+        records.push(planner(7, "", run_command(), 8.0));
+        records.push(system(8, &task, &format!("Task id \"{task}\" finished with result: ok"), 7.0));
+        assert_eq!(activity(&records), (Activity::RunningTool, Reason::ToolCallPending));
+    }
+
+    #[test]
+    fn an_argument_cut_inside_a_surrogate_pair_is_still_read() {
+        assert_eq!(decode_arg(r#""say \ud83d\ude0"#), Some(json!("say ")));
+        assert_eq!(decode_arg(r#""say \ud83d\u"#), Some(json!("say ")));
     }
 
     #[test]

@@ -399,12 +399,8 @@ impl Tracker {
             }
             let Some(parent) = followed.reducer.subagent_of() else { continue };
             subagents.insert(path.clone());
-            // brain/<id>/.system_generated/logs/transcript.jsonl: the parent's is the same
-            // path with its own id folder.
-            if let (Some(brain), Ok(tail)) =
-                (path.ancestors().nth(4), path.strip_prefix(path.ancestors().nth(3).unwrap_or(path)))
-            {
-                written.push((brain.join(parent).join(tail), followed.reducer.active_at()));
+            if let Some(parent) = antigravity_sibling(path, parent) {
+                written.push((parent, followed.reducer.active_at()));
             }
         }
         for (parent, at) in written {
@@ -597,8 +593,26 @@ impl Tracker {
         let mut helpers = HashMap::new();
         let mut helped: HashMap<PathBuf, f64> = HashMap::new();
         let mut transcripts = Vec::new();
+        // An Antigravity CLI subagent is a conversation of its own; its writes keep its
+        // parent in the window, as a helper's do.
+        let parents: HashMap<PathBuf, PathBuf> = self
+            .sessions
+            .iter()
+            .filter(|(_, followed)| followed.reducer.harness() == Harness::Antigravity)
+            .filter_map(|(path, followed)| {
+                Some((path.clone(), antigravity_sibling(path, followed.reducer.subagent_of()?)?))
+            })
+            .collect();
+        let mut found = HashSet::new();
         for (harness, path, meta, role) in self.transcripts(cutoff, sweep) {
             let Ok(mtime) = meta.modified() else { continue };
+            if let Some(parent) = parents.get(&path)
+                && mtime >= cutoff
+            {
+                let t = helped.entry(parent.clone()).or_default();
+                *t = t.max(epoch(mtime));
+            }
+            found.insert(path.clone());
             match role {
                 Role::Helper(owner) if mtime >= cutoff => {
                     let t = helped.entry(owner.clone()).or_default();
@@ -607,6 +621,16 @@ impl Tracker {
                 }
                 Role::Helper(_) => {}
                 Role::Session => transcripts.push((harness, path, meta, mtime)),
+            }
+        }
+        // A parent that went quiet before this tracker first looked is not followed yet and
+        // was not listed: read it now that its subagent is known to be at work.
+        for parent in helped.keys().filter(|parent| !found.contains(*parent)) {
+            if parents.values().any(|known| known == parent)
+                && let Ok(meta) = std::fs::symlink_metadata(parent)
+                && let Ok(mtime) = meta.modified()
+            {
+                transcripts.push((Harness::Antigravity, parent.clone(), meta, mtime));
             }
         }
         for (harness, path, meta, mtime) in transcripts {
@@ -788,6 +812,15 @@ impl Tracker {
         }
         files
     }
+}
+
+/// The transcript of conversation `id` beside the Antigravity CLI transcript at `path`:
+/// `brain/<id>/.system_generated/logs/transcript.jsonl` with that id folder.
+fn antigravity_sibling(path: &Path, id: &str) -> Option<PathBuf> {
+    let brain = path.ancestors().nth(4)?;
+    let tail = path.strip_prefix(path.ancestors().nth(3)?).ok()?;
+    // An id is a folder name, never a path.
+    (!id.is_empty() && !id.contains(['/', '\\']) && id != "..").then(|| brain.join(id).join(tail))
 }
 
 impl Followed {
@@ -2258,6 +2291,45 @@ mod tests {
         assert_eq!(v[0].1.background[0].id, child);
     }
 
+    #[test]
+    fn a_working_antigravity_subagent_keeps_its_quiet_parent_in_the_window() {
+        let home = tempfile::tempdir().unwrap();
+        let (parent, child) = ("0b543f1d-9c0d-41fe-8f52-247b45f2ef7c", "1fd9683d-18b6-404b-bbb5-f9b294045003");
+        let created = format!("Created the following subagent:\n{{\n  \"conversationId\": \"{child}\"\n}}");
+        let old = 110.0 * 60.0;
+        let parent_path = antigravity_session(
+            home.path(),
+            parent,
+            &[
+                antigravity_prompt(0, "use a subagent", old + 3.0),
+                json!({"step_index": 1, "source": "MODEL", "type": "PLANNER_RESPONSE", "status": "DONE", "created_at": at(old + 2.0),
+                    "tool_calls": [{"name": "invoke_subagent", "args": {"Prompt": "\"run it\""}}]}),
+                json!({"step_index": 2, "source": "MODEL", "type": "GENERIC", "status": "DONE", "created_at": at(old + 2.0), "content": created}),
+                antigravity_planner(3, "Started a subagent.", None, old),
+            ],
+        );
+        set_age(&parent_path, old as u64);
+        let message = format!(
+            "<SYSTEM_MESSAGE>\n[Message] timestamp=x sender={parent} priority=MESSAGE_PRIORITY_HIGH content=run it\n</SYSTEM_MESSAGE>"
+        );
+        antigravity_session(
+            home.path(),
+            child,
+            &[
+                json!({"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "status": "DONE", "created_at": at(old), "content": message}),
+                antigravity_planner(1, "", Some("run_command"), 5.0),
+            ],
+        );
+        // The parent was last written outside the window, and this tracker never saw it at
+        // work: the first poll learns whose the subagent is, the second reads the parent.
+        let mut t = Tracker::new(home.path(), hours(1.0));
+        assert!(t.poll(wall()).is_empty(), "the subagent alone is not a session");
+        let v = t.poll(wall());
+        assert_eq!(v.len(), 1, "{v:?}");
+        assert_eq!((&v[0].0.path, v[0].1.activity), (&parent_path, crate::Activity::BackgroundWork));
+        assert_eq!(t.poll(wall()).len(), 1, "and it stays");
+    }
+
     #[cfg(feature = "sqlite")]
     #[test]
     fn antigravity_db_makes_an_approval_wait_and_an_esc_while_thinking_firm() {
@@ -2291,6 +2363,10 @@ mod tests {
             (crate::Activity::AwaitingApproval, crate::Certainty::Firm, crate::Reason::ComposerStatus)
         );
         assert_eq!(v[0].1.meta.project, "my app", "the database names the workspace");
+
+        // The database was written a moment after this poll's clock was read.
+        let v = t.poll(Timestamp::from_secs_f64(wall().as_secs_f64() - 0.5));
+        assert_eq!((v[0].1.activity, v[0].1.certainty), (crate::Activity::AwaitingApproval, crate::Certainty::Firm));
 
         // Approved: the step runs. Running for a long time is still running, not a guess.
         database(&root, &[(14, 3, None), (15, 3, None), (132, 2, Some("run_command"))], &[]);
