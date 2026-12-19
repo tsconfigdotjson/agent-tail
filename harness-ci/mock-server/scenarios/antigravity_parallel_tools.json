@@ -1,0 +1,54 @@
+{
+  "name": "antigravity_parallel_tools",
+  "description": "Two run_command calls in one model generation; each gets a result row of its own.",
+  "steps": [
+    {
+      "expect": {
+        "user_contains": "use two tools"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "tool_use",
+            "name": "run_command",
+            "input": {
+              "CommandLine": "sleep 3; printf agy-first-ok",
+              "toolSummary": "Run a command",
+              "WaitMsBeforeAsync": 5000
+            }
+          },
+          {
+            "type": "tool_use",
+            "name": "run_command",
+            "input": {
+              "CommandLine": "sleep 1; printf agy-second-ok",
+              "toolSummary": "Run a command",
+              "WaitMsBeforeAsync": 5000
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 11,
+          "output_tokens": 6
+        }
+      }
+    },
+    {
+      "expect": {
+        "tool_result_contains": "agy-first-ok"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Both tools ran."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    }
+  ]
+}

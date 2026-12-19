@@ -193,6 +193,7 @@ fn main() {
         ("opencode.toml", "OpenCode", "opencode"),
         ("gemini.toml", "Gemini", "gemini"),
         ("copilot.toml", "Copilot", "copilot"),
+        ("antigravity.toml", "Antigravity", "antigravity"),
     ];
 
     let mut generated = String::from(

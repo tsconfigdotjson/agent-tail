@@ -80,10 +80,29 @@ The scenario lists under `ci/` define the matrix for each harness:
 - `scenarios-opencode.txt`
 - `scenarios-gemini.txt`
 - `scenarios-copilot.txt`
+- `scenarios-antigravity.txt`
 
 The pinned versions are the ones the committed fixtures were captured against. The nightly
 matrix also resolves and runs npm `latest` for each harness, so a release that changes the
 transcript shape fails loudly.
+
+Codex has two pins: 0.160.1, and 0.179.0, which was checked against the same scenarios on
+2026-12-19 and whose rollout shape differs only in fields the adapter does not read (see
+[`docs/formats/codex.md`](../docs/formats/codex.md#live-cli-check-01790)).
+
+Antigravity CLI is not on npm. `ci/install_antigravity.py` installs it from the archive its
+updater manifest names (`…/manifests/<platform>.json`: `version`, `url`, `sha512`), checks the
+SHA-512 before unpacking, takes only the `antigravity` executable and links `agy` to it. The
+manifest names only the current release, so the pinned 1.6.1 is recorded in that script with
+its URL and digest per platform; `latest` reads the manifest. The driver runs it with no
+account: a dummy `GEMINI_API_KEY`, `GOOGLE_GEMINI_BASE_URL` pointing at the mock,
+`--no-server --settings '{"modelProvider":"gemini"}'`, self-update off
+(`AGY_CLI_DISABLE_AUTO_UPDATE=1`) and one API attempt (`AGY_CLI_MODEL_API_MAX_RETRIES=1`).
+Print mode is the default; the scenarios that need the permission prompt, `ask_question`, Esc
+or a freeze set `"pty": true`, and the driver seeds `cache/onboarding.json` and a trusted
+workspace in `settings.json` so the TUI opens on its composer. Its `library_state` reads the
+conversation database each sample, as the tracker does, and every transcript snapshot has the
+database beside it as `<conversation-id>.conversation-db.json`.
 
 Recent coverage additions include a hard-kill mid-tool scenario for every CLI in the matrix
 (Claude Code, Codex, Copilot CLI, Pi, OpenCode and Gemini CLI), Copilot parallel tool calls and
@@ -114,7 +133,8 @@ mock's open streams and move the reducer's clock (and writes after the wake) for
 the fixtures shift post-wake record times by the same hour so the disk capture models the
 clock jump without waiting. Claude Code and Codex cover done, awaiting answer and awaiting
 approval; Copilot covers done and a real TUI write approval; OpenCode covers done and the
-question tool; Pi and Gemini cover done. Copilot 1.0.114 auto-approves the old `sleep 2`
+question tool; Pi and Gemini cover done; Antigravity CLI covers done (short and long-gap),
+its permission prompt and `ask_question`. Copilot 1.0.114 auto-approves the old `sleep 2`
 probe, so the approval scenario uses a write that still persists `permission.requested` in
 both 1.0.103 and 1.0.114. Unreachable states are recorded in each fixture's `NOTES.md` rather
 than invented. See `fixtures/*/*/linux/ci-*_sigstop_wake_*/NOTES.md`.
@@ -130,8 +150,8 @@ long command starts; the policy under test is still `approval_policy = never`.
 - unit, lint, format, and Python tool tests;
 - the fixture redaction scan;
 - the first-read budget;
-- pinned and latest CLI scenarios for Claude Code, Codex, Pi, OpenCode, Gemini CLI, and
-  GitHub Copilot CLI;
+- pinned and latest CLI scenarios for Claude Code, Codex, Pi, OpenCode, Gemini CLI,
+  GitHub Copilot CLI, and Antigravity CLI;
 - Cursor CLI installation and offline transcript/status fixtures (its chat path requires
   Cursor's backend, so it is not in the mock/PTY matrix); the manual macOS/Linux
   [`cursor/`](cursor/README.md) snapshot tool captures a live `state.vscdb` approval wait

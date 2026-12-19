@@ -1,0 +1,7 @@
+harness = "codex"
+version = "0.179.0"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Codex 0.179.0 against the mock: `codex resume <id>` appends the second turn to the same rollout file; the resumed turn opens with `thread_settings_applied` before `task_started`. Captured by `harness-ci/driver/scenarios/codex_resume.json`."
+redaction = "redaction.json"

@@ -1,0 +1,55 @@
+{
+  "name": "antigravity_ask_question",
+  "description": "Antigravity CLI's ask_question tool, then the answer after the user picks an option.",
+  "steps": [
+    {
+      "expect": {
+        "user_contains": "ask me"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Let me ask."
+          },
+          {
+            "type": "tool_use",
+            "name": "ask_question",
+            "input": {
+              "questions": [
+                {
+                  "question": "Which colour?",
+                  "options": [
+                    "Red",
+                    "Blue"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 11,
+          "output_tokens": 6
+        }
+      }
+    },
+    {
+      "expect": {
+        "tool_result_contains": "A1"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Thanks for answering."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    }
+  ]
+}

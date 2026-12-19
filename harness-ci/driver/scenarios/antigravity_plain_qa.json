@@ -1,0 +1,15 @@
+{
+  "name": "antigravity_plain_qa",
+  "description": "Antigravity CLI answers one print-mode prompt; the planner response with no tool calls ends Done.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/plain_qa.json",
+  "prompt": "say hello",
+  "run_for_ms": 30000,
+  "expected_activity": [
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

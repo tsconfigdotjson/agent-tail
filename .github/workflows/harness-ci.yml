@@ -258,6 +258,28 @@ jobs:
           echo "Copilot CLI npm latest: $latest"
           python3 harness-ci/ci/matrix.py copilot --latest "$latest" --github-output >> "$GITHUB_OUTPUT"
 
+  prepare-antigravity:
+    name: Resolve the updater manifest's latest Antigravity CLI
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the pinned + latest Antigravity CLI matrix once
+        id: matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Not on npm: the CLI's updater manifest names the current release.
+          latest="$(python3 harness-ci/ci/install_antigravity.py --version latest --print-latest)"
+          echo "Antigravity CLI manifest latest: $latest"
+          python3 harness-ci/ci/matrix.py antigravity --latest "$latest" --github-output >> "$GITHUB_OUTPUT"
+
   build-driver:
     name: Build harness-driver (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -518,7 +540,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare-codex.outputs.matrix) }}
     env:
-      # Pinned 0.160.1 is the reproduction lane for the committed rollout fixtures. The
+      # Pinned 0.160.1 and 0.179.0 are the reproduction lanes for the committed rollout fixtures. The
       # latest lane is the autoupdate alarm; both run against the same local mock and never
       # receive a real OpenAI credential.
       HARNESS_CI_REQUIRE_OFFLINE: "1"
@@ -951,6 +973,92 @@ jobs:
         with:
           name: copilot-${{ matrix.label }}-${{ runner.os }}
           path: ${{ runner.temp }}/copilot-runs
+          if-no-files-found: warn
+          retention-days: 3
+
+  antigravity:
+    name: Antigravity CLI ${{ matrix.label }} (${{ matrix.version }}) on ${{ matrix.os }}
+    needs: [unit, prepare-antigravity, build-driver]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare-antigravity.outputs.matrix) }}
+    env:
+      HARNESS_CI_REQUIRE_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Antigravity CLI ${{ matrix.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          requested='${{ matrix.version }}'
+          label='${{ matrix.label }}'
+          # The archive is fetched from the pinned URL (or the manifest's, for latest) and
+          # checked against its SHA-512 before the executable is unpacked.
+          want="$requested"
+          if [[ "$label" == "latest" ]]; then want="latest"; fi
+          prefix="$RUNNER_TEMP/antigravity-$requested"
+          python3 harness-ci/ci/install_antigravity.py --version "$want" --dest "$prefix"
+          bin="$prefix/agy"
+          actual="$("$bin" --version | head -n1 | tr -d '[:space:]')"
+          test -n "$actual"
+          if [[ "$actual" != "$requested" ]]; then
+            echo "installed $actual, wanted $requested" >&2
+            exit 1
+          fi
+          echo "$prefix" >> "$GITHUB_PATH"
+          echo "ANTIGRAVITY_VERSION=$actual" >> "$GITHUB_ENV"
+          echo "Testing Antigravity CLI $actual"
+
+      - name: Download harness-driver
+        # The driver is a native executable, so a macOS artifact cannot run on Linux (or
+        # vice versa). Each lane downloads only the artifact built on its own OS.
+        uses: actions/download-artifact@v4
+        with:
+          name: harness-driver-${{ matrix.os }}
+          path: ${{ runner.temp }}/harness-driver
+
+      - name: Extract harness-driver
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -xzf "$RUNNER_TEMP/harness-driver/harness-driver.tar.gz" -C "$RUNNER_TEMP/harness-driver"
+          chmod +x "$RUNNER_TEMP/harness-driver/harness-driver"
+          echo "HARNESS_DRIVER=$RUNNER_TEMP/harness-driver/harness-driver" >> "$GITHUB_ENV"
+
+      - name: Run Antigravity CLI scenarios offline
+        shell: bash
+        run: |
+          set -uo pipefail
+          runs="$RUNNER_TEMP/antigravity-runs"
+          rm -rf "$runs"
+          mkdir -p "$runs"
+          failed=0
+          while IFS= read -r scenario; do
+            [[ -z "$scenario" || "$scenario" == \#* ]] && continue
+            echo "::group::$scenario ($ANTIGRAVITY_VERSION on ${{ runner.os }})"
+            if ! harness-ci/ci/offline-run.sh \
+              "$HARNESS_DRIVER" \
+              --scenario "$PWD/harness-ci/driver/scenarios/$scenario.json" \
+              --out "$runs/$scenario"; then
+              failed=1
+            fi
+            echo "::endgroup::"
+          done < harness-ci/ci/scenarios-antigravity.txt
+          exit "$failed"
+
+      - name: Upload failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: antigravity-${{ matrix.label }}-${{ runner.os }}
+          path: ${{ runner.temp }}/antigravity-runs
           if-no-files-found: warn
           retention-days: 3
 

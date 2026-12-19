@@ -34,11 +34,14 @@ pub enum Harness {
     /// GitHub Copilot CLI's session event logs below `.copilot/session-state`.
     #[serde(rename = "copilot")]
     Copilot,
+    /// Google's Antigravity CLI (`agy`), whose conversations are step logs below
+    /// `.gemini/antigravity-cli/brain`.
+    Antigravity,
 }
 
 impl Harness {
     /// Every harness, in the order their folders are scanned.
-    pub const ALL: [Harness; 8] = [
+    pub const ALL: [Harness; 9] = [
         Harness::ClaudeCode,
         Harness::ClaudeDesktop,
         Harness::Codex,
@@ -47,10 +50,11 @@ impl Harness {
         Harness::OpenCode,
         Harness::Gemini,
         Harness::Copilot,
+        Harness::Antigravity,
     ];
 
     /// A stable id: `claude_code`, `claude_desktop`, `codex`, `cursor`, `pi`, `opencode`,
-    /// `gemini`, `copilot`.
+    /// `gemini`, `copilot`, `antigravity`.
     pub fn id(self) -> &'static str {
         match self {
             Harness::ClaudeCode => "claude_code",
@@ -61,11 +65,12 @@ impl Harness {
             Harness::OpenCode => "opencode",
             Harness::Gemini => "gemini",
             Harness::Copilot => "copilot",
+            Harness::Antigravity => "antigravity",
         }
     }
 
     /// The tool's own name: "Claude Code", "Claude Desktop", "Codex", "Cursor", "Pi",
-    /// "OpenCode", "Gemini CLI", "GitHub Copilot CLI".
+    /// "OpenCode", "Gemini CLI", "GitHub Copilot CLI", "Antigravity CLI".
     pub fn name(self) -> &'static str {
         match self {
             Harness::ClaudeCode => "Claude Code",
@@ -76,6 +81,7 @@ impl Harness {
             Harness::OpenCode => "OpenCode",
             Harness::Gemini => "Gemini CLI",
             Harness::Copilot => "GitHub Copilot CLI",
+            Harness::Antigravity => "Antigravity CLI",
         }
     }
 
@@ -94,6 +100,7 @@ impl Harness {
             Harness::OpenCode => &adapters::opencode::OpenCode,
             Harness::Gemini => &adapters::gemini::Gemini,
             Harness::Copilot => &adapters::copilot::Copilot,
+            Harness::Antigravity => &adapters::antigravity::Antigravity,
         }
     }
 }
@@ -297,6 +304,7 @@ mod tests {
                 ("opencode", "OpenCode"),
                 ("gemini", "Gemini CLI"),
                 ("copilot", "GitHub Copilot CLI"),
+                ("antigravity", "Antigravity CLI"),
             ]
         );
     }
@@ -306,7 +314,7 @@ mod tests {
         for (id, want) in [
             (
                 "vim",
-                "no agent \"vim\" (there are: claude_code, claude_desktop, codex, cursor, pi, opencode, gemini, copilot)",
+                "no agent \"vim\" (there are: claude_code, claude_desktop, codex, cursor, pi, opencode, gemini, copilot, antigravity)",
             ),
             ("Claude Code", "no agent \"Claude Code\""),
             ("", "no agent \"\""),
@@ -359,6 +367,19 @@ mod tests {
         ] {
             assert_eq!(rel(not), None, "{not}");
         }
+        // Antigravity CLI: only `transcript.jsonl` in a conversation's logs folder. The
+        // untruncated copy beside it and the byte-split chunks below it are the same steps.
+        let agy = Harness::Antigravity.layout();
+        let rel = |p: &str| agy.role(Path::new(p));
+        assert_eq!(rel("c1/.system_generated/logs/transcript.jsonl"), Some(Role::Session));
+        for not in [
+            "c1/.system_generated/logs/transcript_full.jsonl",
+            "c1/.system_generated/logs/chunks/transcript/00000000.jsonl",
+            "c1/.system_generated/logs/chunks/transcript_full/00000000.jsonl",
+        ] {
+            assert_eq!(rel(not), None, "{not}");
+        }
+        assert_eq!(agy.walk_depth(), 4);
         assert_eq!(desktop.walk_depth(), 5);
         assert_eq!(desktop.session_file, Some("audit.jsonl"));
         assert_eq!(Harness::Codex.layout().role(Path::new("2026/10/22/r.jsonl")), Some(Role::Session));

@@ -1,0 +1,16 @@
+{
+  "name": "antigravity_hard_kill_mid_tool",
+  "description": "Hard-kill Antigravity CLI (SIGKILL to the process group) while a foreground run_command sleep is running. The transcript keeps the open call and the database keeps the step RUNNING: nothing closes either, so the session freezes at firm running_tool.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_hard_kill_mid_tool.json",
+  "prompt": "sleep",
+  "no_approval": true,
+  "run_for_ms": 8000,
+  "expected_activity": [
+    {
+      "activity": "running_tool",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

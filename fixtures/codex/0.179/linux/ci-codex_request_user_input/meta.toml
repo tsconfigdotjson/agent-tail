@@ -1,0 +1,7 @@
+harness = "codex"
+version = "0.179.0"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Codex 0.179.0 against the mock in Plan mode: a pending `request_user_input` `function_call` is firm awaiting_answer; its output returns the turn to work. Captured by `harness-ci/driver/scenarios/codex_request_user_input.json`."
+redaction = "redaction.json"

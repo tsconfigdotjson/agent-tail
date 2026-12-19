@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "file": "session.jsonl",
+  "lorem": false,
+  "lines": 3,
+  "bytes_before": 1150,
+  "bytes_after": 1150,
+  "replacements": {},
+  "offsets": [
+    {
+      "line": 1,
+      "before_start": 0,
+      "before_end": 568,
+      "after_start": 0,
+      "after_end": 568,
+      "delta": 0
+    },
+    {
+      "line": 2,
+      "before_start": 568,
+      "before_end": 943,
+      "after_start": 568,
+      "after_end": 943,
+      "delta": 0
+    },
+    {
+      "line": 3,
+      "before_start": 943,
+      "before_end": 1150,
+      "after_start": 943,
+      "after_end": 1150,
+      "delta": 0
+    }
+  ],
+  "findings": [],
+  "malformed_lines": []
+}

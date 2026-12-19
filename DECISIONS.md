@@ -100,6 +100,65 @@ document: the code, [spec/](spec/), and [docs/](docs/) are the source of truth f
 - **Thresholds are configurable.** The approval stall and idle window are options; defaults
   are 20 seconds and 15 minutes, respectively.
 
+## Antigravity CLI: what the transcript cannot tell
+
+Antigravity CLI's step log (`brain/<id>/.system_generated/logs/transcript.jsonl`) is the
+source of truth, but it is silent on these. Callers should know which answers come from
+somewhere else, and which do not come at all. Evidence is 1.6.1; see
+[docs/formats/antigravity.md](docs/formats/antigravity.md).
+
+- **The working directory.** No line carries a cwd. The tracker fills `meta.cwd` from
+  `cache/last_conversations.json`, which maps each cwd to its **newest** conversation only, and
+  otherwise from the workspace URI in the conversation database. A `SessionReducer` fed bytes
+  alone reports an empty cwd until the caller gives it one (`set_cwd`, or
+  `set_antigravity_conversation`). An older conversation whose database is gone has no cwd.
+- **The session id.** No line carries it. It is the conversation's folder name, taken from the
+  path, so the reducer needs the real path (or `set_path`) to report one. A new
+  conversation's id cannot be chosen in advance: there is no flag for it. To follow one you
+  started, look up your cwd in `cache/last_conversations.json` after it starts.
+- **The permission mode.** `--dangerously-skip-permissions`, `--mode` and `--sandbox` are
+  flags and are written nowhere. `SessionState.permission` and `sandbox` are always `None`.
+- **Waiting for approval versus running.** The tool call is written before the tool runs, and
+  a permission prompt writes nothing more. The transcript alone gives firm `running_tool`,
+  then the usual inferred `awaiting_approval` after the stall threshold.
+- **Esc while the model is thinking.** No row. The transcript alone stays `thinking` until the
+  idle window. There is no event for it either way; with the database it is a state change.
+- **An API error that ends the turn.** A 400, 500 or 529 leaves no row; a 429 or 503 leaves a
+  row per attempt but none for giving up. Each attempt row is reported `errored`, which is
+  right once the CLI has stopped and early while it is still retrying (up to about two
+  minutes); a retry that works puts the session back at work.
+- **A structured usage limit.** There is no limit kind and no reset field. `stop_reason:
+  "usage_limit"` comes from the 429 / quota text of the error, and `resets_at` only from a time
+  the provider's message happens to state.
+- **A turn left open by a kill, and its resume.** The file ends on the open tool call and
+  nothing ever closes it: `--conversation <id>` with no prompt appends nothing. Only the
+  database marks the step canceled. A step that lives only in the database also leaves a gap
+  in `step_index`, so the indexes in the file are not consecutive.
+- **Which result belongs to which call.** Calls have no id and results name none. They are
+  paired by order, and the adapter's call ids (`step-<n>-<i>`) are its own.
+- **What a subagent is doing.** A subagent is a separate conversation. The parent's file says
+  it was created and, later, that it went idle. The tracker folds the child into the parent
+  as a background helper and does not surface the child's own state.
+- **Whether the process is alive.** `presence/<id>.lock` survives a SIGKILL, so it is not
+  read.
+
+**The database is read for three states and two facts, and nothing else.** The rule was not to
+depend on `conversations/<id>.db` unless the JSONL cannot say enough. It cannot say that a
+permission prompt is up, that the user pressed Esc while the model was thinking, or that an
+API error ended the turn; those are resting states a consumer acts on, so they are read from
+the database's step status and last execution record, and reported firm with reason
+`composer_status`. It also supplies the cwd and a subagent's parent. Everything else,
+including every event, comes from the transcript, and a database verdict is dropped as soon as
+the transcript has a later step. The database is copied and opened read-only like Cursor's
+and OpenCode's; with the `sqlite` feature off, or the file unreadable, the adapter degrades to
+the transcript-only answers listed above rather than failing.
+
+**An interrupt is a `turn_end`, when there are bytes for one.** Esc during a tool and a
+declined permission prompt each write a row and produce a `turn_end` event with reason
+`interrupted`. Esc while thinking produces no event, because events are made only from
+transcript bytes. A consumer that counts interrupts from events will miss those; one that
+watches `activity` will not.
+
 ## Fixtures and conformance
 
 - **Fixtures are versioned per harness, version, OS, and scenario.** Each scenario has an

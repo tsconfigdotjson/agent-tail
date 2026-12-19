@@ -27,7 +27,7 @@ pub fn events(args: &[String]) -> Result<(), String> {
     let harness =
         agent.or_else(|| harness_for(&input.main)).or_else(|| harness_from_bytes(&bytes)).ok_or_else(|| {
             format!(
-                "can't tell which harness wrote {}; pass --agent claude_code|claude_desktop|codex|cursor|pi|opencode|gemini|copilot",
+                "can't tell which harness wrote {}; pass --agent claude_code|claude_desktop|codex|cursor|pi|opencode|gemini|copilot|antigravity",
                 input.main.display()
             )
         })?;
@@ -70,7 +70,7 @@ pub fn status(args: &[String]) -> Result<ExitCode, String> {
         let harness =
             agent.or_else(|| harness_for(&input.main)).or_else(|| harness_from_bytes(&bytes)).ok_or_else(|| {
                 format!(
-                    "can't tell which harness wrote {}; pass --agent claude_code|claude_desktop|codex|cursor|pi|opencode|gemini|copilot",
+                    "can't tell which harness wrote {}; pass --agent claude_code|claude_desktop|codex|cursor|pi|opencode|gemini|copilot|antigravity",
                     input.main.display()
                 )
             })?;
@@ -313,6 +313,20 @@ fn check_at(
                 helpers.metas.get(key).ok_or_else(|| format!("no helper metadata subagents/{key}.meta.json"))?;
             reducer.feed_helper_meta(&format!("subagents/{key}.jsonl"), bytes);
         }
+        // Antigravity CLI: `conversation_db` names a database dump beside the transcript
+        // (`agent-tail fixture conversation-db`), read as the tracker reads the live
+        // database at this point. A checkpoint without the key is the transcript alone.
+        if reducer.harness() == Harness::Antigravity {
+            let conversation = match checkpoint["conversation_db"].as_str() {
+                Some(name) => {
+                    let path = main_path.parent().unwrap_or(Path::new(".")).join(name);
+                    let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+                    Some(agent_tail::AntigravityConversation::from_json(&bytes).map_err(|e| e.to_string())?)
+                }
+                None => None,
+            };
+            reducer.set_antigravity_conversation(conversation.as_ref());
+        }
         seen[index] = true;
         let offset = checkpoint["now_offset_s"].as_f64().unwrap_or_default();
         if offset < 0.0 {
@@ -342,8 +356,11 @@ fn check_at(
 /// A record's own time: an RFC 3339 field for file harnesses, or an OpenCode row's
 /// `time_created`/`time_updated` in Unix milliseconds.
 fn entry_time(entry: &Value) -> Option<Timestamp> {
-    if let Some(time) = entry["timestamp"].as_str().and_then(Timestamp::parse_rfc3339) {
-        return Some(time);
+    // `timestamp` for most harnesses; Antigravity CLI's steps have `created_at`.
+    for key in ["timestamp", "created_at"] {
+        if let Some(time) = entry[key].as_str().and_then(Timestamp::parse_rfc3339) {
+            return Some(time);
+        }
     }
     let row = entry.get("row").unwrap_or(entry);
     row.get("time_created")

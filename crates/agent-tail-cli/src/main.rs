@@ -1,6 +1,6 @@
 //! `agent-tail`: the library on the command line, for debugging what a dashboard shows.
 //!
-//!   agent-tail ls [--hours N] [--agents claude_code,claude_desktop,codex,cursor,pi,opencode,gemini,copilot]
+//!   agent-tail ls [--hours N] [--agents claude_code,claude_desktop,codex,cursor,pi,opencode,gemini,copilot,antigravity]
 //!       One poll of this machine's sessions, printed as JSON lines, most urgent first.
 //!   agent-tail watch [--hours N] [--agents …]
 //!       Polls every second and prints each change of a session's activity, with its reason.
@@ -12,7 +12,7 @@
 //!       Surveys transcript shape, optionally diffing against `spec/baseline/`.
 //!   agent-tail support-matrix [--check]
 //!       Regenerates `docs/support-matrix.md` from specs, fixtures and CI scenarios.
-//!   agent-tail fixture redact|capture|scan …
+//!   agent-tail fixture redact|capture|scan|conversation-db …
 //!       Makes, redacts and checks offline fixtures (see `fixture --help`).
 
 mod conformance;
@@ -37,9 +37,10 @@ const USAGE: &str = "usage: agent-tail ls [--hours N] [--agents ID,…]
        agent-tail fixture redact [--lorem] [--in-place] [--report FILE] <input> [output]
        agent-tail fixture capture [--session PATH|ID] [--scenario NAME] [--out DIR]
        agent-tail fixture scan [PATH…]
+       agent-tail fixture conversation-db <conversations/ID.db>
 
   --hours N       sessions written in the last N hours (default 24)
-  --agents IDS    only these harnesses: claude_code, claude_desktop, codex, cursor, pi, opencode, gemini, copilot (default: all)
+  --agents IDS    only these harnesses: claude_code, claude_desktop, codex, cursor, pi, opencode, gemini, copilot, antigravity (default: all)
   --agent ID      the harness for events/status when it can't be told from the path
   events          prints normalized events as canonical JSON lines
   status          runs status checkpoints; --checkpoints is the timing and expected file
@@ -89,13 +90,26 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
 
 /// `agent-tail fixture …`: offline fixture capture, redaction and scanning.
 fn fixture(args: &[String]) -> Result<(), String> {
-    let (command, rest) = args.split_first().ok_or("fixture needs a command: redact, capture or scan")?;
+    let (command, rest) =
+        args.split_first().ok_or("fixture needs a command: redact, capture, scan or conversation-db")?;
     match command.as_str() {
         "redact" => fixture_redact(rest),
         "capture" => fixture_capture(rest),
         "scan" => fixture_scan(rest),
-        other => Err(format!("no fixture command \"{other}\" (redact, capture, scan)")),
+        "conversation-db" => fixture_conversation_db(rest),
+        other => Err(format!("no fixture command \"{other}\" (redact, capture, scan, conversation-db)")),
     }
+}
+
+/// Print an Antigravity CLI conversation database as the one-line JSON a fixture commits
+/// beside its transcript (`input/conversation-db.json`): the step and execution rows the
+/// status rules read, without the protobuf payloads (prompts, tool output, system prompt).
+/// The workspace path is in it; `fixture redact` the output before committing it.
+fn fixture_conversation_db(args: &[String]) -> Result<(), String> {
+    let [path] = args else { return Err("fixture conversation-db needs one conversations/<id>.db path".into()) };
+    let conversation = agent_tail::read_antigravity_db(Path::new(path)).map_err(|e| e.to_string())?;
+    println!("{}", conversation.to_json());
+    Ok(())
 }
 
 fn fixture_redact(args: &[String]) -> Result<(), String> {
@@ -353,6 +367,8 @@ pub(crate) fn harness_for(path: &std::path::Path) -> Option<Harness> {
         Some(Harness::Cursor)
     } else if text.contains("/.pi/") || text.contains("/pi/agent/sessions/") {
         Some(Harness::Pi)
+    } else if text.contains("/antigravity-cli/brain/") || segment("antigravity") {
+        Some(Harness::Antigravity)
     } else if text.contains("/.gemini/tmp/") || text.contains("/.gemini/tmp\\") {
         Some(Harness::Gemini)
     } else if text.contains("/.copilot/session-state/") || text.contains("/.copilot/session-state\\") {
@@ -392,6 +408,12 @@ pub(crate) fn harness_from_bytes(bytes: &[u8]) -> Option<Harness> {
         Some(Harness::Codex)
     } else if first_record_is_pi(bytes) {
         Some(Harness::Pi)
+    } else if text.contains(r#""step_index""#)
+        && (text.contains(r#""type":"USER_INPUT""#)
+            || text.contains(r#""type":"PLANNER_RESPONSE""#)
+            || text.contains(r#""type":"SYSTEM_MESSAGE""#))
+    {
+        Some(Harness::Antigravity)
     } else if text.contains(r#""projectHash""#) && text.contains(r#""sessionId""#) {
         Some(Harness::Gemini)
     } else if text.contains(r#""type":"session.start""#)
@@ -492,6 +514,8 @@ mod tests {
             ("/h/.pi/agent/sessions/--w-app--/2026-10-25T01-00-00-000Z_s.jsonl", Harness::Pi),
             ("/h/.gemini/tmp/app/chats/session-2026-10-25T01-00-abc.jsonl", Harness::Gemini),
             ("/h/.copilot/session-state/abc/events.jsonl", Harness::Copilot),
+            ("/h/.gemini/antigravity-cli/brain/0b54/.system_generated/logs/transcript.jsonl", Harness::Antigravity),
+            ("/r/fixtures/antigravity/1.6.1/linux/tool/input/session.jsonl", Harness::Antigravity),
             ("fixtures/legacy/claude-code-2.1.jsonl", Harness::ClaudeCode),
             ("fixtures/legacy/codex-0.160-exec.jsonl", Harness::Codex),
             ("fixtures/legacy/cursor-synthetic.jsonl", Harness::Cursor),

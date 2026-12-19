@@ -1,0 +1,8 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: a 25 s `run_command`. After 10 s in the foreground it becomes a background task (`GENERIC`/`RUNNING`), the model answers, and the task's `SYSTEM_MESSAGE` report starts the generation that ends the turn. Captured by `harness-ci/driver/scenarios/antigravity_long_tool.json`."
+redaction = "redaction.json"
+notes = "NOTES.md"

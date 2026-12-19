@@ -1,0 +1,21 @@
+{
+  "name": "antigravity_subagent",
+  "description": "invoke_subagent starts a subagent in a conversation of its own. The parent's turn ends with it still out (background_work), and Done follows the `gone idle` message.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_subagent.json",
+  "prompt": "use a subagent",
+  "run_for_ms": 45000,
+  "no_approval": true,
+  "expected_activity": [
+    {
+      "activity": "background_work",
+      "when": "ever",
+      "certainty": "firm"
+    },
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

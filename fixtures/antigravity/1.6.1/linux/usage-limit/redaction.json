@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "file": "session.jsonl",
+  "lorem": false,
+  "lines": 9,
+  "bytes_before": 2925,
+  "bytes_after": 2925,
+  "replacements": {},
+  "offsets": [
+    {
+      "line": 1,
+      "before_start": 0,
+      "before_end": 557,
+      "after_start": 0,
+      "after_end": 557,
+      "delta": 0
+    },
+    {
+      "line": 2,
+      "before_start": 557,
+      "before_end": 853,
+      "after_start": 557,
+      "after_end": 853,
+      "delta": 0
+    },
+    {
+      "line": 3,
+      "before_start": 853,
+      "before_end": 1149,
+      "after_start": 853,
+      "after_end": 1149,
+      "delta": 0
+    },
+    {
+      "line": 4,
+      "before_start": 1149,
+      "before_end": 1445,
+      "after_start": 1149,
+      "after_end": 1445,
+      "delta": 0
+    },
+    {
+      "line": 5,
+      "before_start": 1445,
+      "before_end": 1741,
+      "after_start": 1445,
+      "after_end": 1741,
+      "delta": 0
+    },
+    {
+      "line": 6,
+      "before_start": 1741,
+      "before_end": 2037,
+      "after_start": 1741,
+      "after_end": 2037,
+      "delta": 0
+    },
+    {
+      "line": 7,
+      "before_start": 2037,
+      "before_end": 2333,
+      "after_start": 2037,
+      "after_end": 2333,
+      "delta": 0
+    },
+    {
+      "line": 8,
+      "before_start": 2333,
+      "before_end": 2629,
+      "after_start": 2333,
+      "after_end": 2629,
+      "delta": 0
+    },
+    {
+      "line": 9,
+      "before_start": 2629,
+      "before_end": 2925,
+      "after_start": 2629,
+      "after_end": 2925,
+      "delta": 0
+    }
+  ],
+  "findings": [],
+  "malformed_lines": []
+}

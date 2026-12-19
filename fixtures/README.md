@@ -36,6 +36,14 @@ The committed corpus lives in the versioned layout:
 | `codex/0.160/linux/seed-resume` | the same session after `codex exec resume`: a patch, a command, a `request_user_input` |
 | `codex/0.160/linux/ci-codex_hard_kill_mid_tool` | Real SIGKILL during a long `exec_command`: the rollout ends on a pending `function_call` with no output, `turn_aborted` or `turn_complete`; firm `running_tool` then `idle` |
 | `codex/0.160/linux/ci-codex_usage_limit` | Codex 0.160.1 with the mock returning HTTP 429: `task_complete.error` records the exhausted retries; firm `errored` with `stop_reason: "usage_limit"` and no `resets_at` |
+| `codex/0.179/linux/ci-codex_plain_qa` | A real 0.179.0 capture: `session_meta` adds `account_scoped` and still carries `cwd`, `task_started` adds `turn_attribution`, `turn_context` drops `current_date`/`timezone`; thinking, done, then idle as before |
+| `codex/0.179/linux/ci-codex_approval_pending` | 0.179.0 under `on-request`: the escalated `exec_command` is still a `function_call` with no output and no approval record; firm `running_tool`, then inferred `awaiting_approval` |
+| `codex/0.179/linux/ci-codex_approval_never` | 0.179.0 under `never` with `danger-full-access`: firm `running_tool` past the stall threshold |
+| `codex/0.179/linux/ci-codex_usage_limit` | 0.179.0 with the mock returning HTTP 429: the same `task_complete.error` shape with a longer message; firm `errored`, `stop_reason: "usage_limit"`, no `resets_at` |
+| `codex/0.179/linux/ci-codex_hard_kill_mid_tool` | 0.179.0 SIGKILL during a long `exec_command`: pending `function_call`, no output or abort row; firm `running_tool` then `idle` |
+| `codex/0.179/linux/ci-codex_request_user_input` | 0.179.0 Plan mode: pending `request_user_input` is firm `awaiting_answer`, then thinking and done |
+| `codex/0.179/linux/ci-codex_resume` | 0.179.0 `codex resume <id>`: the second turn is appended to the same rollout, opening with `thread_settings_applied` |
+| `codex/0.179/linux/ci-codex_sigstop_wake_approval` | 0.179.0 frozen on an approval wait and woken: inferred `awaiting_approval` across the stop, then the output and done |
 | `cursor/unknown/any/seed-session` | a handmade Cursor transcript in the shape seen on a real Cursor install (October 2026) |
 | `cursor/unknown/any/awaiting-answer` | Hand-made Cursor transcript with a pending `AskUserQuestion`; the discovery spec's ask-user name makes it firm AwaitingAnswer |
 | `cursor/unknown/any/interrupted` | Hand-made Cursor transcript whose `turn_ended` error is the user-stop phrase `User aborted request`; checks interrupted rather than errored |
@@ -81,6 +89,26 @@ The committed corpus lives in the versioned layout:
 | `copilot/1.0.103/linux/subagent-helper` | Captured offline from 1.0.103 against the mock: a background `task` helper is written into the parent event log with a top-level `agentId`; the parent turn ends while the helper is still running a bash call, then `subagent.completed` lets the parent finish. Checkpoints assert `background_work` and the helper in `background`, then `done` |
 | `copilot/1.0.103/linux/ci-copilot_hard_kill_mid_tool` | Real SIGKILL after `tool.execution_start` for a long bash call: no `tool.execution_complete`, `abort` or `session.shutdown`; firm `running_tool` then `idle` |
 | `copilot/1.0.103/linux/ci-copilot_usage_limit` | Copilot CLI 1.0.103 with the mock returning HTTP 429: `session.error` has `errorType: rate_limit` and `statusCode: 429`, then the routine shutdown; firm `errored` with `stop_reason: "usage_limit"` |
+| `antigravity/1.6.1/linux/plain-qa` | Antigravity CLI 1.6.1 against the mock: `USER_INPUT`, then a `PLANNER_RESPONSE` with no tool calls |
+| `antigravity/1.6.1/linux/tool` | A `run_command` call written before it runs, its `GENERIC` result row, then the answer; also pins the transcript-only stall inference |
+| `antigravity/1.6.1/linux/parallel-tools` | Two calls in one `PLANNER_RESPONSE`, a result row each, paired by order because nothing carries a call id |
+| `antigravity/1.6.1/linux/long-tool` | A 25 s `run_command`: 10 s in the foreground, then a `RUNNING` background task, the model's answer (`background_work`), and the task's `SYSTEM_MESSAGE` report; see `NOTES.md` |
+| `antigravity/1.6.1/linux/background-command` | A `run_command` sent to the background at once: firm `background_work` with the task listed, then `done` after its report |
+| `antigravity/1.6.1/linux/subagent` | `invoke_subagent`: the result names the child conversation, the parent is `background_work` until `Subagent … has gone idle`; see `NOTES.md` |
+| `antigravity/1.6.1/linux/subagent-child` | The subagent's own conversation from the same run: step 0 is a `SYSTEM_MESSAGE` from the parent's id, and the database dump names the parent |
+| `antigravity/1.6.1/linux/schedule` | The `schedule` tool's one-shot timer: `done` with a pending `loop` wakeup, cleared when the timer's `SYSTEM_MESSAGE` fires |
+| `antigravity/1.6.1/linux/interrupt-tool` | Esc while a tool runs: the `GENERIC`/`CANCELED` row, firm `interrupted` |
+| `antigravity/1.6.1/linux/interrupt-thinking` | Esc while thinking: no transcript row at all; `thinking` from the transcript, firm `interrupted` with the database dump; see `NOTES.md` |
+| `antigravity/1.6.1/linux/permission-prompt` | The TUI permission prompt left waiting: only the pending call on disk; inferred `awaiting_approval` after the stall from the transcript, firm with the database's `WAITING` step; see `NOTES.md` |
+| `antigravity/1.6.1/linux/permission-denied` | The prompt declined in the TUI: `GENERIC`/`ERROR` `user denied permission`, firm `interrupted` |
+| `antigravity/1.6.1/linux/permission-denied-print` | Print mode without `--dangerously-skip-permissions`: the tool step is `CANCELED` with nobody to ask, firm `interrupted` |
+| `antigravity/1.6.1/linux/ask-question` | The `ask_question` tool: firm `awaiting_answer` from the pending call, then the answer row and `done` |
+| `antigravity/1.6.1/linux/api-error` | HTTP 529, not retried: no transcript row; firm `errored` with the message only from the database dump; see `NOTES.md` |
+| `antigravity/1.6.1/linux/usage-limit` | HTTP 429 with default retries, captured by hand: eight `ERROR_MESSAGE` rows, firm `errored` with `stop_reason: "usage_limit"` and `resets_at` from the message; see `NOTES.md` |
+| `antigravity/1.6.1/linux/resume` | `--conversation <id> -p`: the same file gains the prompt, a restart notice and the answer; see `NOTES.md` |
+| `antigravity/1.6.1/linux/hard-kill-resume` | Captured by hand in three stages with a database dump after each: SIGKILL mid-tool (`running_tool`), `--conversation <id>` with no prompt (transcript unchanged, database step canceled: `interrupted`), then a prompt whose `step_index` skips the canceled step; see `NOTES.md` |
+| `antigravity/1.6.1/linux/ci-antigravity_hard_kill_mid_tool` | Real SIGKILL while `run_command` sleeps: the file ends on the `PLANNER_RESPONSE` with the call; firm `running_tool` (database step still `RUNNING`), then `idle` |
+| `antigravity/1.6.1/linux/ci-antigravity_usage_limit` | The CI capture of the 429 with one attempt allowed: one `ERROR_MESSAGE` row; firm `errored` with `stop_reason: "usage_limit"` and no reset time in the message |
 
 The `ci-*_sigstop_wake_*` fixtures under each CLI harness were captured by freezing the CLI's
 process group at done, an ask-user question or an approval wait, then waking it and recording
@@ -128,6 +156,18 @@ directory. A checkpoint can feed file helpers, in order, before it checks:
 
 `helper_line` is how many lines of that helper have been fed so far (default: all). The
 helper id is `subagents/<agent>.jsonl`, matching a parent `outputFile` of the same name.
+
+Antigravity CLI checkpoints can name a conversation database dump to apply before the check:
+
+```json
+{"after_line": 2, "now_offset_s": 25, "conversation_db": "conversation-db.json", "activity": "awaiting_approval", "certainty": "firm"}
+```
+
+The file is under `input/` and is what `agent-tail fixture conversation-db <conversations/ID.db>`
+prints, redacted (it holds the workspace path). Without the key the checkpoint is the
+transcript alone, and a later checkpoint without it drops the dump again. A step line's time
+is its `created_at`, which has whole seconds, so a dump is applied at an offset of a second or
+more: the database's times are finer and must not be ahead of `now`.
 
 ## Redact, capture and scan
 

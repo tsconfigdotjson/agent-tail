@@ -1,0 +1,1 @@
+{"steps":[{"index":0,"step_type":14,"status":3,"tool":null,"created_at_ms":1797709598697},{"index":1,"step_type":15,"status":3,"tool":null,"created_at_ms":1797709598809},{"index":2,"step_type":132,"status":6,"tool":"run_command","created_at_ms":1797709599326}],"executions":[],"workspace":"/home/<user>/work","parent":null,"written_at_ms":1797709607967}

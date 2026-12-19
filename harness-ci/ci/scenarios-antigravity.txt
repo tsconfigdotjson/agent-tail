@@ -1,0 +1,34 @@
+# Stable Antigravity CLI scenarios for the pinned + latest matrix. A latest failure is
+# upstream drift, not a silent skip.
+antigravity_plain_qa
+antigravity_tool
+antigravity_parallel_tools
+antigravity_long_tool
+antigravity_background_command
+antigravity_subagent
+antigravity_schedule
+antigravity_resume
+
+# Errors: a 429 (one ERROR_MESSAGE row per attempt) and a 529 (no row; database only).
+antigravity_usage_limit
+antigravity_api_error
+
+# Permission prompt, ask_question and Esc. The TUI ones run in a PTY.
+antigravity_permission_denied
+antigravity_approval_pending
+antigravity_approval_denied
+antigravity_ask_question
+antigravity_interrupt_tool
+antigravity_interrupt_thinking
+
+# SIGKILL while run_command is in the foreground, and what opening the conversation again
+# does to the step it left running.
+antigravity_hard_kill_mid_tool
+antigravity_hard_kill_resume
+
+# SIGSTOP/SIGCONT wake from done, ask-user and/or approval wait; the _long_gap variants
+# drop open mock connections and advance the reducer clock by an hour.
+antigravity_sigstop_wake_done
+antigravity_sigstop_wake_done_long_gap
+antigravity_sigstop_wake_approval
+antigravity_sigstop_wake_answer

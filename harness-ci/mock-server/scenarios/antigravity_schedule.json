@@ -1,0 +1,59 @@
+{
+  "name": "antigravity_schedule",
+  "description": "The schedule tool arms a one-shot timer; the turn ends, and the timer's prompt starts another generation when it fires.",
+  "steps": [
+    {
+      "expect": {
+        "user_contains": "set a timer"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "tool_use",
+            "name": "schedule",
+            "input": {
+              "DurationSeconds": 6,
+              "Prompt": "timer fired: say done"
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 11,
+          "output_tokens": 6
+        }
+      }
+    },
+    {
+      "expect": {
+        "tool_result_contains": "background task"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Timer armed."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    },
+    {
+      "expect": {},
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "The timer fired."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    }
+  ]
+}

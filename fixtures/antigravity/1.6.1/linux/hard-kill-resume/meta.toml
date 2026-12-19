@@ -1,0 +1,8 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: SIGKILL to the process group while `run_command` sleeps, then `--conversation <id>` with no prompt, then a prompt. The resume appends nothing; the database marks the open step canceled; the next prompt skips that step's index."
+redaction = "redaction.json"
+notes = "NOTES.md"

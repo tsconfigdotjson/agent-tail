@@ -1,0 +1,8 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Hard-kill (SIGKILL to the process group) while a foreground `run_command` sleeps: the transcript ends on the `PLANNER_RESPONSE` with the call, the database step stays `RUNNING`; firm running_tool, then idle."
+redaction = "redaction.json"
+notes = "NOTES.md"

@@ -1,0 +1,47 @@
+{
+  "name": "antigravity_hard_kill_resume",
+  "description": "Hard-kill print mode mid-tool, then open the conversation again in the TUI with `--conversation <id>` and no prompt. The resume appends nothing to the transcript; the database marks the step left running CANCELED, which reads as firm Interrupted.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_hard_kill_mid_tool.json",
+  "phases": [
+    {
+      "command": [
+        "agy",
+        "--no-server",
+        "--settings",
+        "{\"modelProvider\":\"gemini\"}",
+        "--dangerously-skip-permissions",
+        "-p",
+        "sleep"
+      ],
+      "run_for_ms": 8000
+    },
+    {
+      "command": [
+        "agy",
+        "--no-server",
+        "--settings",
+        "{\"modelProvider\":\"gemini\"}",
+        "--dangerously-skip-permissions",
+        "--conversation",
+        "{{session_id}}"
+      ],
+      "run_for_ms": 10000
+    }
+  ],
+  "no_approval": true,
+  "expected_activity": [
+    {
+      "activity": "running_tool",
+      "when": "ever",
+      "certainty": "firm"
+    },
+    {
+      "activity": "interrupted",
+      "when": "end",
+      "certainty": "firm",
+      "screen": "idle"
+    }
+  ],
+  "pty": true
+}

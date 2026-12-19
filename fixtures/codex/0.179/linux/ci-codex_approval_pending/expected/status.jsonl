@@ -1,0 +1,2 @@
+{"after_line":11,"now_offset_s":0.0,"activity":"running_tool","certainty":"firm","reason":"tool_call_pending","permission":"on_request","sandbox":"workspace_write","title":"run the command"}
+{"after_line":11,"now_offset_s":30.0,"activity":"awaiting_approval","certainty":"inferred","reason":"tool_call_stalled","permission":"on_request","sandbox":"workspace_write"}

@@ -1,0 +1,44 @@
+{
+  "name": "antigravity_interrupt_thinking",
+  "description": "The first token is held so Esc lands while the model is still thinking; the follow-up prompt is answered.",
+  "steps": [
+    {
+      "expect": {
+        "user_contains": "think slowly"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "This reply should be cut off."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        },
+        "fault": {
+          "type": "slow_first_token",
+          "delay_ms": 20000
+        }
+      }
+    },
+    {
+      "expect": {
+        "user_contains": "never mind"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Stopped, as asked."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    }
+  ]
+}

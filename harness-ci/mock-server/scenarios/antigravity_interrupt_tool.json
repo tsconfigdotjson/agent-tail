@@ -1,0 +1,49 @@
+{
+  "name": "antigravity_interrupt_tool",
+  "description": "A long run_command for Esc to land on, then a plain answer to the follow-up prompt.",
+  "steps": [
+    {
+      "expect": {
+        "user_contains": "run the slow command"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Running it now."
+          },
+          {
+            "type": "tool_use",
+            "name": "run_command",
+            "input": {
+              "CommandLine": "sleep 30; printf agy-never",
+              "toolSummary": "Sleep",
+              "WaitMsBeforeAsync": 60000
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 11,
+          "output_tokens": 6
+        }
+      }
+    },
+    {
+      "expect": {
+        "user_contains": "never mind"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Stopped, as asked."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    }
+  ]
+}

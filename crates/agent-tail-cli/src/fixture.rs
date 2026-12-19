@@ -699,7 +699,7 @@ fn token_secret_kind(token: &str, entropy: bool) -> Option<&'static str> {
     {
         return Some("secret_pattern");
     }
-    if is_kebab_identifier(token) {
+    if is_kebab_identifier(token) || is_labelled_id_or_constant(token) {
         return None;
     }
     if entropy && token.len() >= 24 && !is_uuid_like(token) && !is_path_like(token) && entropy_bits(token) >= 3.5 {
@@ -746,6 +746,19 @@ fn is_kebab_identifier(text: &str) -> bool {
         return false;
     }
     text.split('-').all(|word| !word.is_empty() && word.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()))
+}
+
+/// `sender=<uuid>/task-2` and `priority=MESSAGE_PRIORITY_HIGH`: a lower-case label, `=`, and
+/// a value that is an id, an id path or an upper-case enum constant. Antigravity CLI writes
+/// its system messages this way, and the label plus the value is long and mixed enough to
+/// look random. Any other value is still checked whole.
+fn is_labelled_id_or_constant(text: &str) -> bool {
+    let Some((label, value)) = text.split_once('=') else { return false };
+    let is_label = !label.is_empty() && label.bytes().all(|b| b.is_ascii_lowercase() || b == b'_');
+    let is_constant = value.contains('_') && value.bytes().all(|b| b.is_ascii_uppercase() || b == b'_');
+    let is_id = is_uuid_like(value)
+        || value.split_once('/').is_some_and(|(id, rest)| is_uuid_like(id) && is_kebab_identifier(rest));
+    is_label && (is_constant || is_id)
 }
 
 fn is_uuid_like(text: &str) -> bool {
@@ -1192,6 +1205,12 @@ fn session_id(harness: Harness, path: &Path) -> String {
             .parent()
             .and_then(Path::file_name)
             .map_or_else(|| file_stem(path), |name| name.to_string_lossy().into_owned()),
+        // Antigravity CLI: brain/<conversation-id>/.system_generated/logs/transcript.jsonl.
+        Harness::Antigravity => path
+            .ancestors()
+            .nth(3)
+            .and_then(Path::file_name)
+            .map_or_else(|| file_stem(path), |name| name.to_string_lossy().into_owned()),
         _ => file_stem(path),
     }
 }
@@ -1438,6 +1457,18 @@ mod tests {
         assert_eq!(values[0]["token"], "<secret-0001>");
         assert_eq!(values[1]["cwd"], "/home/<user>/x");
         assert!(got.report.malformed_lines.is_empty());
+    }
+
+    #[test]
+    fn labelled_ids_and_enum_constants_are_not_secrets() {
+        let line = r#"{"content":"[Message] timestamp=2026-12-19T19:34:20Z sender=bebf9da1-86e9-4206-afab-d927aa18f061/task-2 priority=MESSAGE_PRIORITY_HIGH content=done"}"#;
+        let got = redact_bytes(line.as_bytes(), &RedactOptions::default(), "t");
+        assert_eq!(got.report.count("secret_entropy"), 0, "{}", String::from_utf8_lossy(&got.bytes));
+        assert_eq!(got.bytes, line.as_bytes());
+        // A labelled value that is neither an id nor a constant is still checked whole.
+        let secret = r#"{"content":"token=Zx9Qm2Lk8Vb4Nc7Hy1Tg5Rf3Wd6Sj0Pa"}"#;
+        let got = redact_bytes(secret.as_bytes(), &RedactOptions::default(), "t");
+        assert!(got.report.count("secret_entropy") >= 1);
     }
 
     #[test]

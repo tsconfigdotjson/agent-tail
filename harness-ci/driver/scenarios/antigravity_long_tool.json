@@ -1,0 +1,26 @@
+{
+  "name": "antigravity_long_tool",
+  "description": "A 25 s run_command under --dangerously-skip-permissions. It is firm running_tool for the 10 s Antigravity CLI keeps it in the foreground, then a background task (background_work once the model has answered), and Done after the task's report.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_long_tool.json",
+  "prompt": "use the slow tool",
+  "run_for_ms": 60000,
+  "no_approval": true,
+  "expected_activity": [
+    {
+      "activity": "running_tool",
+      "when": "ever",
+      "certainty": "firm"
+    },
+    {
+      "activity": "background_work",
+      "when": "ever",
+      "certainty": "firm"
+    },
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

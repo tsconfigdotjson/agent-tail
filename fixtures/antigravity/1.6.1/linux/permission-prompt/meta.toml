@@ -1,0 +1,8 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: the TUI's permission prompt for `run_command`, never answered. The transcript has only the pending call; the conversation database's `WAITING` tool step makes it firm awaiting_approval. Captured by `harness-ci/driver/scenarios/antigravity_approval_pending.json`."
+redaction = "redaction.json"
+notes = "NOTES.md"

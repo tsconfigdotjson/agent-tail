@@ -12,12 +12,13 @@ artifact yet), **spike** (a docs-only investigation; no adapter, fixture or CI r
 |---|---|---:|---:|---|---|
 | Claude Code | **CI-verified** | 18 | 60 | `2.1.292`, `2.1.310`, `2.1.311`, `2.1.312`, `2.1.314`, `2.1.319`, `2.1.322`, `2.1.327` | 18 CI scenario(s); 53 ci-scripted, 3 donated, 4 hand-made fixture(s) |
 | Claude Desktop | **ported-unverified** | 0 | 5 | unknown | 5 hand-made/synthetic fixture(s); no real capture |
-| Codex | **CI-verified** | 15 | 11 | `0.160.1` | 15 CI scenario(s); 6 ci-scripted, 2 donated, 3 hand-made fixture(s) |
+| Codex | **CI-verified** | 15 | 19 | `0.160.1`, `0.179.0` | 15 CI scenario(s); 14 ci-scripted, 2 donated, 3 hand-made fixture(s) |
 | Cursor | **donated-verified** | 0 | 7 | `3.27.12` | 3 donated fixture(s); no CI scenario |
 | Pi | **CI-verified** | 9 | 12 | `1.4.0` | 9 CI scenario(s); 7 ci-scripted, 0 donated, 5 hand-made fixture(s) |
 | OpenCode | **CI-verified** | 7 | 14 | `1.19.4` | 7 CI scenario(s); 9 ci-scripted, 0 donated, 5 hand-made fixture(s) |
 | Gemini CLI | **CI-verified** | 7 | 8 | `0.65.0` | 7 CI scenario(s); 7 ci-scripted, 0 donated, 1 hand-made fixture(s) |
 | GitHub Copilot CLI | **CI-verified** | 10 | 15 | `1.0.103`, `1.0.114` | 10 CI scenario(s); 10 ci-scripted, 0 donated, 5 hand-made fixture(s) |
+| Antigravity CLI | **CI-verified** | 22 | 24 | `1.6.1` | 22 CI scenario(s); 24 ci-scripted, 0 donated, 0 hand-made fixture(s) |
 
 ## What each harness can read
 
@@ -31,11 +32,36 @@ artifact yet), **spike** (a docs-only investigation; no adapter, fixture or CI r
 | OpenCode | `.local/share/opencode` | `question`, `plan_exit` | none observed | no | 5 |
 | Gemini CLI | `.gemini/tmp` | none observed | none observed | no | 5 |
 | GitHub Copilot CLI | `.copilot/session-state` | none observed | `manual` | no | 6 |
+| Antigravity CLI | `.gemini/antigravity-cli/brain` | `ask_question` | none observed | no | 8 |
 
 ## Fixture detail
 
 | Harness | Version | OS | Capture | Scenario |
 |---|---|---|---|---|
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/api-error` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/ask-question` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/background-command` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/ci-antigravity_hard_kill_mid_tool` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/ci-antigravity_sigstop_wake_answer` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/ci-antigravity_sigstop_wake_approval` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/ci-antigravity_sigstop_wake_done` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/ci-antigravity_sigstop_wake_done_long_gap` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/ci-antigravity_usage_limit` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/hard-kill-resume` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/interrupt-thinking` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/interrupt-tool` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/long-tool` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/parallel-tools` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/permission-denied` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/permission-denied-print` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/permission-prompt` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/plain-qa` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/resume` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/schedule` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/subagent` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/subagent-child` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/tool` |
+| antigravity | `1.6.1` | `linux` | `ci-scripted` | `antigravity/1.6.1/linux/usage-limit` |
 | claude-code | `2.1.311` | `linux` | `ci-scripted` | `claude-code/2.1.311/linux/ci-claude_sigstop_wake_answer` |
 | claude-code | `2.1.311` | `linux` | `ci-scripted` | `claude-code/2.1.311/linux/ci-claude_sigstop_wake_answer_long_gap` |
 | claude-code | `2.1.311` | `linux` | `ci-scripted` | `claude-code/2.1.311/linux/ci-claude_sigstop_wake_approval` |
@@ -116,6 +142,14 @@ artifact yet), **spike** (a docs-only investigation; no adapter, fixture or CI r
 | codex | `0.160.1` | `linux` | `ci-scripted` | `codex/0.160/linux/ci-codex_usage_limit` |
 | codex | `0.160.1` | `linux` | `donated` | `codex/0.160/linux/seed-exec` |
 | codex | `0.160.1` | `linux` | `donated` | `codex/0.160/linux/seed-resume` |
+| codex | `0.179.0` | `linux` | `ci-scripted` | `codex/0.179/linux/ci-codex_approval_never` |
+| codex | `0.179.0` | `linux` | `ci-scripted` | `codex/0.179/linux/ci-codex_approval_pending` |
+| codex | `0.179.0` | `linux` | `ci-scripted` | `codex/0.179/linux/ci-codex_hard_kill_mid_tool` |
+| codex | `0.179.0` | `linux` | `ci-scripted` | `codex/0.179/linux/ci-codex_plain_qa` |
+| codex | `0.179.0` | `linux` | `ci-scripted` | `codex/0.179/linux/ci-codex_request_user_input` |
+| codex | `0.179.0` | `linux` | `ci-scripted` | `codex/0.179/linux/ci-codex_resume` |
+| codex | `0.179.0` | `linux` | `ci-scripted` | `codex/0.179/linux/ci-codex_sigstop_wake_approval` |
+| codex | `0.179.0` | `linux` | `ci-scripted` | `codex/0.179/linux/ci-codex_usage_limit` |
 | copilot | `1.0.103` | `linux` | `handmade` | `copilot/1.0.103/linux/api-error` |
 | copilot | `1.0.103` | `linux` | `ci-scripted` | `copilot/1.0.103/linux/ci-copilot_hard_kill_mid_tool` |
 | copilot | `1.0.103` | `linux` | `ci-scripted` | `copilot/1.0.103/linux/ci-copilot_sigstop_wake_approval` |

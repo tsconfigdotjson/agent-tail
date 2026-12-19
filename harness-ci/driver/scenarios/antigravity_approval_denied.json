@@ -1,0 +1,36 @@
+{
+  "name": "antigravity_approval_denied",
+  "description": "Decline the TUI's permission prompt (option 4): the tool step fails with `user denied permission` and the turn ends Interrupted.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_approval.json",
+  "pty": true,
+  "command": [
+    "agy",
+    "--no-server",
+    "--settings",
+    "{\"modelProvider\":\"gemini\"}"
+  ],
+  "prompt": "run the command",
+  "keys": [
+    {
+      "on": "permission_prompt",
+      "send": "4",
+      "after_ms": 1500
+    }
+  ],
+  "run_for_ms": 20000,
+  "expected_activity": [
+    {
+      "activity": "awaiting_approval",
+      "when": "ever",
+      "certainty": "firm",
+      "screen": "permission_prompt"
+    },
+    {
+      "activity": "interrupted",
+      "when": "end",
+      "certainty": "firm",
+      "screen": "idle"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "antigravity_interrupt_tool",
+  "description": "Esc while run_command is running: the step is written CANCELED and the session rests firm Interrupted; the next prompt starts a new turn.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_interrupt_tool.json",
+  "pty": true,
+  "command": [
+    "agy",
+    "--no-server",
+    "--settings",
+    "{\"modelProvider\":\"gemini\"}",
+    "--dangerously-skip-permissions"
+  ],
+  "prompt": "run the slow command",
+  "keys": [
+    {
+      "on": "working",
+      "send": "\u001b",
+      "after_ms": 5000,
+      "occurrence": 0
+    }
+  ],
+  "run_for_ms": 20000,
+  "expected_activity": [
+    {
+      "activity": "running_tool",
+      "when": "ever",
+      "certainty": "firm"
+    },
+    {
+      "activity": "interrupted",
+      "when": "end",
+      "certainty": "firm",
+      "screen": "idle"
+    }
+  ]
+}

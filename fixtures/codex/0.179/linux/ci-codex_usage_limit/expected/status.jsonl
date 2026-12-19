@@ -1,0 +1,2 @@
+{"after_line":9,"now_offset_s":5.0,"activity":"thinking","certainty":"firm","reason":"prompt_sent","permission":"on_request","sandbox":"workspace_write","title":"trigger a usage limit","error":null,"stop_reason":null,"resets_at":null}
+{"after_line":10,"now_offset_s":5.0,"activity":"errored","certainty":"firm","reason":"errored","permission":"on_request","sandbox":"workspace_write","error":"exceeded retry limit, last status: 429 Too Many Requests. Try again later. If this keeps happening, check your provider's rate limits.","stop_reason":"usage_limit","resets_at":null}

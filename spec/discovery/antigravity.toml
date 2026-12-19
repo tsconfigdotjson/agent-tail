@@ -1,0 +1,98 @@
+# Antigravity CLI (`agy`) discovery, as observed in 1.6.1. This file is embedded by
+# crates/agent-tail/build.rs. Each conversation is a folder of its own below brain/, and its
+# step log is an append-only JSONL file.
+schema = 1
+harness = "antigravity"
+name = "Antigravity CLI"
+
+[roots]
+# Antigravity CLI keeps its state below Gemini's folder: brain/ (conversations),
+# conversations/ (one SQLite database each), presence/, cache/, subagents/.
+default = ".gemini/antigravity-cli/brain"
+evidence = "docs/formats/antigravity.md#paths-and-layout; harness-ci/README.md"
+
+[layout]
+# <conversation-id>/.system_generated/logs/transcript.jsonl. Beside it, transcript_full.jsonl
+# has the same steps untruncated, and chunks/transcript/<8 digits>.jsonl has the same bytes
+# again cut every 102400 bytes (mid-line), so neither is a session. A subagent's
+# conversation is a folder of its own beside its parent's, not below it.
+max_depth = 4
+session_pattern = "transcript.jsonl"
+day_folders = false
+evidence = "docs/formats/antigravity.md#paths-and-layout; crates/agent-tail/src/adapters/antigravity.rs"
+
+[project]
+# No line carries a cwd. cache/last_conversations.json maps each cwd to its newest
+# conversation only; the conversation database has the workspace URI for every one.
+source = "cache/last_conversations.json (cwd -> newest conversation id), read by the tracker; else the workspace URI in conversations/<id>.db; the transcript itself names no cwd"
+encoding = "the conversation folder is a UUID and encodes nothing about the workspace"
+evidence = "docs/formats/antigravity.md#what-the-transcript-cannot-tell; crates/agent-tail/src/fs.rs"
+
+[[project.examples]]
+cwd = "/home/dev/work/app"
+folder = "app"
+
+[timestamps]
+field = "created_at"
+format = "ISO 8601, whole seconds"
+timezone = "UTC with Z in every observed step"
+fallback = "a tool result is dated by the `Completed At:` line its content opens with (created_at is when the tool started); file mtime when a step has no time"
+evidence = "docs/formats/antigravity.md#step-catalogue; fixtures/antigravity/1.6.1/linux/tool/input/session.jsonl"
+
+[asks_user]
+match = "exact"
+evidence = "docs/formats/antigravity.md#status-signals; fixtures/antigravity/1.6.1/linux/ask-question/input/session.jsonl"
+values = [
+  { name = "ask_question", evidence = "harness-ci/driver/scenarios/antigravity_ask_question.json (live Antigravity CLI 1.6.1); fixtures/antigravity/1.6.1/linux/ask-question/input/session.jsonl" },
+]
+
+[never_prompt]
+# --dangerously-skip-permissions suppresses every prompt, but it is a CLI flag and is not
+# written to the transcript. No tool is never-prompt from disk evidence.
+evidence = "docs/formats/antigravity.md#status-signals"
+values = []
+
+[modes]
+# The transcript records no permission mode. The adapter leaves SessionState.permission None.
+evidence = "docs/formats/antigravity.md#what-the-transcript-cannot-tell"
+values = []
+
+[[quirks]]
+id = "no-cwd-or-id-in-lines"
+summary = "A step line carries neither the cwd nor the conversation id. The id is the brain/<id> folder name; the cwd comes from cache/last_conversations.json (newest conversation per cwd only) or the conversation database."
+evidence = "docs/formats/antigravity.md#what-the-transcript-cannot-tell; DECISIONS.md#antigravity-cli-what-the-transcript-cannot-tell"
+
+[[quirks]]
+id = "tool-call-written-before-it-runs"
+summary = "PLANNER_RESPONSE is appended with its tool_calls before any tool runs and each result is a later GENERIC row, so a pending tool is on disk. The same shape is on disk while the permission prompt is up: the transcript cannot tell running from awaiting approval."
+evidence = "docs/formats/antigravity.md#status-signals; fixtures/antigravity/1.6.1/linux/permission-prompt/input/session.jsonl"
+
+[[quirks]]
+id = "conversation-database-status"
+summary = "conversations/<id>.db is copied with -wal/-shm to a private temp dir and opened read-only. A last step in status WAITING is a firm AwaitingApproval (AwaitingAnswer for ask_question); the last executor_metadata row's termination reason gives a firm Interrupted for Esc while the model was thinking and a firm Errored for an API error the CLI gave up on. None of the three leaves a transcript row."
+evidence = "docs/formats/antigravity.md#conversation-database; crates/agent-tail/src/antigravity.rs"
+
+[[quirks]]
+id = "no-call-ids"
+summary = "tool_calls carry no id and GENERIC rows name no call, so results are paired with calls by order within the generation."
+evidence = "docs/formats/antigravity.md#step-catalogue; crates/agent-tail/src/adapters/antigravity.rs"
+
+[[quirks]]
+id = "arguments-json-encoded-in-transcript"
+summary = "transcript.jsonl writes each tool argument as a JSON-encoded string (\"WaitMsBeforeAsync\":\"10000\"); transcript_full.jsonl writes real values. The adapter decodes both to the real values."
+evidence = "docs/formats/antigravity.md#which-file-is-read; fixtures/antigravity/1.6.1/linux/tool/input/session.jsonl"
+
+[[quirks]]
+id = "background-tasks-and-subagents"
+summary = "A GENERIC row in status RUNNING is a tool moved to a background task (run_command past WaitMsBeforeAsync, 10 s at most, or a schedule timer); the task reports back later as a SYSTEM_MESSAGE from its task id. A subagent is a conversation of its own beside the parent's, whose step 0 is a SYSTEM_MESSAGE from the parent's id; the parent hears `Subagent <id> has gone idle`."
+evidence = "docs/formats/antigravity.md#background-work; fixtures/antigravity/1.6.1/linux/background-command/input/session.jsonl; fixtures/antigravity/1.6.1/linux/subagent/input/session.jsonl"
+
+[[quirks]]
+id = "api-errors-are-per-attempt"
+summary = "ERROR_MESSAGE is one failed API attempt (`API error (attempt N): …`, error_code). 1.6.1 retries 429, 503 and network errors up to 8 attempts and writes no row when it gives up; 400, 500 and 529 are not retried and write no row at all, leaving only a step_index gap."
+evidence = "docs/formats/antigravity.md#errors; fixtures/antigravity/1.6.1/linux/usage-limit/input/session.jsonl"
+
+[[quirks]]
+id = "resume-writes-nothing"
+summary = "`agy --conversation <id>` with no prompt appends nothing. A tool left running by a kill is marked CANCELED in the database only; the transcript keeps the open call until the next prompt, which arrives with a `tasks have been stopped due to server restart` SYSTEM_MESSAGE."
+evidence = "docs/formats/antigravity.md#resume; fixtures/antigravity/1.6.1/linux/hard-kill-resume/input/session.jsonl"

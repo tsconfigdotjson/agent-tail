@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "file": "session.jsonl",
+  "lorem": false,
+  "lines": 2,
+  "bytes_before": 789,
+  "bytes_after": 789,
+  "replacements": {},
+  "offsets": [
+    {
+      "line": 1,
+      "before_start": 0,
+      "before_end": 557,
+      "after_start": 0,
+      "after_end": 557,
+      "delta": 0
+    },
+    {
+      "line": 2,
+      "before_start": 557,
+      "before_end": 789,
+      "after_start": 557,
+      "after_end": 789,
+      "delta": 0
+    }
+  ],
+  "findings": [],
+  "malformed_lines": []
+}

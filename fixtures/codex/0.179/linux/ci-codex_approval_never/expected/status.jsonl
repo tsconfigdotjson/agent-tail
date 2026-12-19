@@ -1,0 +1,2 @@
+{"after_line":11,"now_offset_s":0.0,"activity":"running_tool","certainty":"firm","reason":"tool_call_pending","permission":"never","sandbox":"danger_full_access","title":"wait forever"}
+{"after_line":11,"now_offset_s":30.0,"activity":"running_tool","certainty":"firm","reason":"tool_call_pending","permission":"never","sandbox":"danger_full_access"}

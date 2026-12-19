@@ -1,6 +1,6 @@
 //! What every coding agent on your machine is doing right now, read from the transcripts
 //! the agents write: Claude Code, Claude Desktop's local agent mode, Codex, Cursor, Pi,
-//! OpenCode, Gemini CLI and Copilot CLI.
+//! OpenCode, Gemini CLI, Copilot CLI and Antigravity CLI.
 //!
 //! The core is sans-IO. A [`SessionReducer`] takes one transcript's bytes, a chunk at a
 //! time, with where they came from ([`ChunkCtx`]), and says what that session is doing as
@@ -33,6 +33,8 @@
 //! ```
 
 mod adapters;
+#[cfg(feature = "sqlite")]
+mod antigravity;
 mod discovery;
 mod error;
 mod event;
@@ -51,6 +53,11 @@ mod state;
 mod testutil;
 mod time;
 
+#[cfg(feature = "sqlite")]
+pub use antigravity::{
+    AntigravityConversation, AntigravityExecution, AntigravityStatus, AntigravityStep, antigravity_db_path,
+    read_antigravity_db,
+};
 pub use discovery::{
     AskMatch, Database, Discovery, EnvRoot, ModeRule, NeverPrompt, PlatformRoot, ProjectExample, ProjectRule, Quirk,
     Registry, Roots, TimestampRule,

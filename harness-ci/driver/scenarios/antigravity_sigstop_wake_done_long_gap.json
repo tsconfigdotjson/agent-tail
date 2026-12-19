@@ -1,0 +1,39 @@
+{
+  "name": "antigravity_sigstop_wake_done_long_gap",
+  "description": "As antigravity_sigstop_wake_done, but the mock's open connections are dropped at the freeze and the reducer's clock jumps an hour at the wake, as after a VM restore.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/wake_plain_qa.json",
+  "pty": true,
+  "command": [
+    "agy",
+    "--no-server",
+    "--settings",
+    "{\"modelProvider\":\"gemini\"}",
+    "--dangerously-skip-permissions",
+    "-i",
+    "say hello"
+  ],
+  "freeze": {
+    "on_activity": "done",
+    "after_ms": 500,
+    "for_ms": 3000,
+    "resume_delay_ms": 2000,
+    "resume_enter_delay_ms": 500,
+    "drop_connections": true,
+    "advance_now_ms": 3600000,
+    "resume_send": "say hello again\r"
+  },
+  "run_for_ms": 45000,
+  "expected_activity": [
+    {
+      "activity": "done",
+      "when": "ever",
+      "certainty": "firm"
+    },
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

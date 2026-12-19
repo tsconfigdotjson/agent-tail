@@ -1,0 +1,7 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: two `run_command` calls in one `PLANNER_RESPONSE`; each gets its own `GENERIC` row, in call order, with no call id. One result leaves the other call running. Captured by `harness-ci/driver/scenarios/antigravity_parallel_tools.json`."
+redaction = "redaction.json"

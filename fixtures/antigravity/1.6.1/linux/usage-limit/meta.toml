@@ -1,0 +1,8 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock returning HTTP 429 `RESOURCE_EXHAUSTED` with a reset time, default retry settings: eight `ERROR_MESSAGE` rows, one per attempt, then the CLI gives up without a further row. Firm errored, `stop_reason: usage_limit`, `resets_at` from the message."
+redaction = "redaction.json"
+notes = "NOTES.md"

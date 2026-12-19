@@ -283,6 +283,10 @@
     "meta": {
       "type": "string"
     },
+    "conversation_db": {
+      "description": "Antigravity CLI: a conversation database dump under input/ to apply before this check.",
+      "type": "string"
+    },
     "activity": {
       "$ref": "#/$defs/activity"
     },

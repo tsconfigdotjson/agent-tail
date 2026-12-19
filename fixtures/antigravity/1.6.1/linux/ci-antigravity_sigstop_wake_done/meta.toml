@@ -1,0 +1,8 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1's TUI is frozen (SIGSTOP) after a done turn, then a prompt typed after SIGCONT records the next turn in the same transcript."
+redaction = "redaction.json"
+notes = "NOTES.md"

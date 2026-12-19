@@ -1,0 +1,7 @@
+harness = "codex"
+version = "0.179.0"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Codex 0.179.0 against the mock: an approval wait is frozen (SIGSTOP) while on screen, then approved after SIGCONT; the same rollout gains the output and the turn end. Captured by `harness-ci/driver/scenarios/codex_sigstop_wake_approval.json`."
+redaction = "redaction.json"

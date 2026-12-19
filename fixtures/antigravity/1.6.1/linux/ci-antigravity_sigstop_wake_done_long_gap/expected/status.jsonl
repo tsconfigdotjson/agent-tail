@@ -1,0 +1,4 @@
+{"after_line":2,"now_offset_s":0,"activity":"done","certainty":"firm","reason":"turn_ended","title":"say hello"}
+{"after_line":2,"now_offset_s":3600,"activity":"idle","certainty":"firm","reason":"no_writes_for"}
+{"after_line":3,"now_offset_s":0,"activity":"thinking","certainty":"firm","reason":"prompt_sent"}
+{"after_line":4,"now_offset_s":0,"activity":"done","certainty":"firm","reason":"turn_ended","out_tokens":11}

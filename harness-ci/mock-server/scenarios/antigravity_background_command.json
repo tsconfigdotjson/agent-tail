@@ -1,0 +1,60 @@
+{
+  "name": "antigravity_background_command",
+  "description": "A run_command that outlives its WaitMsBeforeAsync: it becomes a background task, the turn ends, and the task's report starts another generation.",
+  "steps": [
+    {
+      "expect": {
+        "user_contains": "run it in the background"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "tool_use",
+            "name": "run_command",
+            "input": {
+              "CommandLine": "sleep 8; printf agy-bg-ok",
+              "toolSummary": "Background sleep",
+              "WaitMsBeforeAsync": 500
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 11,
+          "output_tokens": 6
+        }
+      }
+    },
+    {
+      "expect": {
+        "tool_result_contains": "background task"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Started it in the background."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    },
+    {
+      "expect": {},
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "The background command finished."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    }
+  ]
+}
