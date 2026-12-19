@@ -1,0 +1,37 @@
+{
+  "name": "antigravity_sigstop_wake_done",
+  "description": "Antigravity CLI in its TUI: after the first done turn the live process is frozen (SIGSTOP), then a prompt typed after SIGCONT records the next turn without a restart.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/wake_plain_qa.json",
+  "pty": true,
+  "command": [
+    "agy",
+    "--no-server",
+    "--settings",
+    "{\"modelProvider\":\"gemini\"}",
+    "--dangerously-skip-permissions",
+    "-i",
+    "say hello"
+  ],
+  "freeze": {
+    "on_activity": "done",
+    "after_ms": 500,
+    "for_ms": 3000,
+    "resume_delay_ms": 2000,
+    "resume_enter_delay_ms": 500,
+    "resume_send": "say hello again\r"
+  },
+  "run_for_ms": 45000,
+  "expected_activity": [
+    {
+      "activity": "done",
+      "when": "ever",
+      "certainty": "firm"
+    },
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

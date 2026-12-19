@@ -1,0 +1,7 @@
+{"after_line":2,"now_offset_s":2,"conversation_db":"db-killed.json","activity":"running_tool","certainty":"firm","reason":"composer_status","title":"sleep"}
+{"after_line":2,"now_offset_s":12,"activity":"running_tool","certainty":"firm","reason":"tool_call_pending"}
+{"after_line":2,"now_offset_s":12,"conversation_db":"db-resumed.json","activity":"interrupted","certainty":"firm","reason":"composer_status"}
+{"after_line":3,"now_offset_s":0,"activity":"thinking","certainty":"firm","reason":"prompt_sent"}
+{"after_line":4,"now_offset_s":0,"activity":"thinking","certainty":"firm","reason":"prompt_sent"}
+{"after_line":5,"now_offset_s":0,"activity":"done","certainty":"firm","reason":"turn_ended"}
+{"after_line":5,"now_offset_s":5,"conversation_db":"conversation-db.json","activity":"done","certainty":"firm","reason":"turn_ended","out_tokens":12}

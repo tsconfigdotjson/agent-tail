@@ -1,0 +1,8 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: `invoke_subagent`. The result row names the subagent's conversation id; the parent's turn ends with it out (background_work) until the `Subagent \u2026 has gone idle` message. The subagent's own transcript is `subagent-child`. Captured by `harness-ci/driver/scenarios/antigravity_subagent.json`."
+redaction = "redaction.json"
+notes = "NOTES.md"

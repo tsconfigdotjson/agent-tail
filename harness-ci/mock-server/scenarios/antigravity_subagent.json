@@ -1,0 +1,113 @@
+{
+  "name": "antigravity_subagent",
+  "description": "invoke_subagent starts a subagent conversation that runs a command; the parent answers, then answers again when told the subagent went idle. The parent and the subagent share the provider, so steps match by content.",
+  "dispatch": "first_match",
+  "steps": [
+    {
+      "expect": {
+        "user_contains": "use a subagent"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "tool_use",
+            "name": "invoke_subagent",
+            "input": {
+              "TypeName": "self",
+              "Role": "Sleep Runner",
+              "Prompt": "subagent task: run the sleep"
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 11,
+          "output_tokens": 6
+        }
+      }
+    },
+    {
+      "expect": {
+        "user_contains": "subagent task"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "tool_use",
+            "name": "run_command",
+            "input": {
+              "CommandLine": "sleep 6; printf agy-sub-ok",
+              "toolSummary": "Sleep",
+              "WaitMsBeforeAsync": 20000
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 11,
+          "output_tokens": 6
+        }
+      }
+    },
+    {
+      "expect": {
+        "tool_result_contains": "agy-sub-ok"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Subagent finished."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    },
+    {
+      "expect": {},
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "The subagent is working."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    },
+    {
+      "expect": {},
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "The subagent is done."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    },
+    {
+      "expect": {},
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Nothing more to do."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    }
+  ]
+}

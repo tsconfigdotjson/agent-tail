@@ -1,0 +1,7 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: the `schedule` tool arms a 6 s one-shot timer (`GENERIC`/`RUNNING`, `Task Description: Timer: 6s, Prompt: \u2026`). The turn ends done with a pending wakeup; the timer's `SYSTEM_MESSAGE` clears it and starts the next generation. Captured by `harness-ci/driver/scenarios/antigravity_schedule.json`."
+redaction = "redaction.json"

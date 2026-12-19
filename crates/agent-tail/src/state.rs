@@ -315,8 +315,11 @@ pub enum Reason {
     Errored,
     /// The turn ended, but a helper is still writing: `BackgroundWork`.
     BackgroundHelpers,
-    /// A status from Cursor's `state.vscdb` (`composerData.status`: completed, aborted or
-    /// generating): `Done`, `Interrupted` or `Thinking`, firm.
+    /// A status from the harness's database, firm. Cursor's `state.vscdb`
+    /// (`composerData.status`: completed, aborted or generating, and a bubble's pending
+    /// decision); Antigravity CLI's `conversations/<id>.db` (a step waiting on the permission
+    /// prompt or a question, a tool running, a turn stopped while thinking, an API error the
+    /// CLI gave up on).
     ComposerStatus,
 }
 

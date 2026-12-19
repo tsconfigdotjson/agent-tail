@@ -1,0 +1,4 @@
+{"after_line":2,"now_offset_s":0,"activity":"running_tool","certainty":"firm","reason":"tool_call_pending","title":"use two tools"}
+{"after_line":3,"now_offset_s":0,"activity":"running_tool","certainty":"firm","reason":"tool_call_pending"}
+{"after_line":4,"now_offset_s":0,"activity":"thinking","certainty":"firm","reason":"tool_result_in"}
+{"after_line":5,"now_offset_s":0,"activity":"done","certainty":"firm","reason":"turn_ended","out_tokens":13}

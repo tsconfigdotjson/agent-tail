@@ -1,0 +1,33 @@
+{
+  "name": "antigravity_resume",
+  "description": "Resume a finished conversation in print mode with `--conversation <id>`: the same transcript gains the second prompt and its answer.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/wake_plain_qa.json",
+  "phases": [
+    {
+      "prompt": "say hello",
+      "run_for_ms": 20000
+    },
+    {
+      "command": [
+        "agy",
+        "--no-server",
+        "--settings",
+        "{\"modelProvider\":\"gemini\"}",
+        "--dangerously-skip-permissions",
+        "--conversation",
+        "{{session_id}}",
+        "-p"
+      ],
+      "prompt": "say hello again",
+      "run_for_ms": 20000
+    }
+  ],
+  "expected_activity": [
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

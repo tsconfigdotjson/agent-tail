@@ -1,6 +1,7 @@
 //! One adapter per harness: how its transcript entries become normalized [`Event`]s.
 //! Where its transcripts live is data, its [`Layout`](crate::Layout).
 
+pub(crate) mod antigravity;
 pub(crate) mod claude;
 pub(crate) mod claude_desktop;
 pub(crate) mod codex;

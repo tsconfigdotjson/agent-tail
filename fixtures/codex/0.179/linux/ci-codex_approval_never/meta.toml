@@ -1,0 +1,7 @@
+harness = "codex"
+version = "0.179.0"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Codex 0.179.0 against the mock, `approval_policy = never` with `danger-full-access`: a long `exec_command` stays firm running_tool past the stall threshold. Captured by `harness-ci/driver/scenarios/codex_approval_never.json`."
+redaction = "redaction.json"

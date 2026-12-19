@@ -1,0 +1,16 @@
+{
+  "name": "antigravity_parallel_tools",
+  "description": "Two run_command calls from one generation. Result rows carry no call id, so they are paired by order; the session is Done after both.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_parallel_tools.json",
+  "prompt": "use two tools",
+  "run_for_ms": 30000,
+  "no_approval": true,
+  "expected_activity": [
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

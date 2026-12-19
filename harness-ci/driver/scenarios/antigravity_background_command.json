@@ -1,0 +1,21 @@
+{
+  "name": "antigravity_background_command",
+  "description": "A run_command that moves to a background task. The turn ends with the task still out (background_work), and Done follows the task's report.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_background_command.json",
+  "prompt": "run it in the background",
+  "run_for_ms": 45000,
+  "no_approval": true,
+  "expected_activity": [
+    {
+      "activity": "background_work",
+      "when": "ever",
+      "certainty": "firm"
+    },
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

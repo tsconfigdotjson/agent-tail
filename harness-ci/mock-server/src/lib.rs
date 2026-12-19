@@ -505,7 +505,11 @@ async fn gemini_generate(State(state): State<Arc<MockState>>, uri: Uri, body: By
         state.log_simple("POST", &format!("{path}?source=classifier"));
         return Json(gemini::classifier_response()).into_response();
     }
-    if !path.contains(":streamGenerateContent") && is_gemini_auxiliary_request(&body) {
+    let streaming = path.contains(":streamGenerateContent");
+    // Gemini CLI asks for its session title without streaming; Antigravity CLI's TUI asks its
+    // "conversation title generator" over the streaming endpoint, before the first turn.
+    let title_request = is_antigravity_title_request(&body);
+    if title_request || (!streaming && is_gemini_auxiliary_request(&body)) {
         state.log_simple("POST", &format!("{path}?source=auxiliary"));
         let reply = scenario::Reply {
             model: None,
@@ -517,6 +521,9 @@ async fn gemini_generate(State(state): State<Arc<MockState>>, uri: Uri, body: By
             fault: None,
         };
         let model = body.get("model").and_then(Value::as_str).unwrap_or("gemini-test");
+        if streaming {
+            return sse_response(state.clone(), gemini::stream_events(9000, model, &reply, "end_turn"));
+        }
         return Json(gemini::response(9000, model, &reply, "end_turn")).into_response();
     }
     let (index, step) = match state.take_step(Api::Gemini, &path, &body) {
@@ -544,18 +551,27 @@ fn is_gemini_classifier_request(body: &Value) -> bool {
     body.pointer("/generationConfig/responseJsonSchema/properties/complexity_score").is_some()
 }
 
-fn is_gemini_auxiliary_request(body: &Value) -> bool {
-    if body.get("tools").is_some() {
-        return false;
-    }
-    let system = body
-        .pointer("/systemInstruction/parts")
+/// Antigravity CLI 1.6.1's TUI names each conversation with a tool-less request whose system
+/// instruction starts "You are a conversation title generator". Print mode does not send it.
+fn is_antigravity_title_request(body: &Value) -> bool {
+    body.get("tools").is_none() && gemini_system_text(body).contains("conversation title generator")
+}
+
+fn gemini_system_text(body: &Value) -> String {
+    body.pointer("/systemInstruction/parts")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(|part| part.get("text").and_then(Value::as_str))
         .collect::<Vec<_>>()
-        .join("\n");
+        .join("\n")
+}
+
+fn is_gemini_auxiliary_request(body: &Value) -> bool {
+    if body.get("tools").is_some() {
+        return false;
+    }
+    let system = gemini_system_text(body);
     system.contains("session title") || system.contains("summarize") || system.contains("summary of the conversation")
 }
 
@@ -805,6 +821,32 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         assert!(body.contains("data: {"), "{body}");
         assert!(body.contains("hello"), "{body}");
+    }
+
+    #[tokio::test]
+    async fn antigravity_title_request_is_answered_without_consuming_a_step() {
+        let mock = state(vec![text_step("hello")]);
+        let app = router(mock.clone());
+        // What Antigravity CLI's TUI sends before the first turn: streaming, no tools.
+        let title = json!({
+            "systemInstruction": {"parts": [{"text": "You are a conversation title generator. Reply with a title."}]},
+            "contents": [{"role": "user", "parts": [{"text": "say hello"}]}]
+        });
+        let (status, body) =
+            post(app.clone(), "/v1beta/models/gemini-flash:streamGenerateContent?alt=sse", title).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body.contains("data: {") && body.contains("Mock session title"), "{body}");
+        assert_eq!(mock.remaining(), 1, "the title request is not a scenario step");
+        // The same system text with tools is a turn, and takes the step.
+        let turn = json!({
+            "systemInstruction": {"parts": [{"text": "You are a conversation title generator, among other things."}]},
+            "tools": [{"functionDeclarations": []}],
+            "contents": [{"role": "user", "parts": [{"text": "say hello"}]}]
+        });
+        let (status, body) = post(app, "/v1beta/models/gemini-pro:streamGenerateContent?alt=sse", turn).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body.contains("hello"), "{body}");
+        assert_eq!(mock.remaining(), 0);
     }
 
     #[tokio::test]

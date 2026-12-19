@@ -20,6 +20,7 @@ It supports:
 - OpenCode
 - Gemini CLI
 - GitHub Copilot CLI
+- Antigravity CLI
 
 `agent-tail` is read-only and local. It makes no network calls, starts no subprocesses, and
 does not write to the agents' own directories.
@@ -147,6 +148,7 @@ donated-verified, ported-unverified, spike, or unsupported.
 | OpenCode | CI-verified |
 | Gemini CLI | CI-verified |
 | GitHub Copilot CLI | CI-verified |
+| Antigravity CLI | CI-verified |
 | Cursor | donated-verified |
 | Claude Desktop local agent mode | ported-unverified; no real capture yet |
 
@@ -157,15 +159,15 @@ each harness are under [docs/formats/](docs/formats/).
 
 - **Reads, read-only:** the session files below each harness's normal home, for example
   `~/.claude/projects`, `~/.codex/sessions`, `~/.cursor/projects`, `~/.pi/agent/sessions`,
-  `~/.gemini/tmp`, `~/.copilot/session-state`, and the OpenCode database under
+  `~/.gemini/tmp`, `~/.gemini/antigravity-cli/brain`, `~/.copilot/session-state`, and the OpenCode database under
   `~/.local/share/opencode`. Claude Code subagent transcripts and their `.meta.json` files
   are read too. Environment overrides such as `CLAUDE_CONFIG_DIR`, `CODEX_HOME`,
   `PI_CODING_AGENT_DIR`, `GEMINI_CLI_HOME`, `COPILOT_HOME`, `XDG_DATA_HOME`, and
   `OPENCODE_DB` are honoured where the harness documents them.
 - **Reads incrementally:** only bytes appended since the previous poll are read. A session's
   first read is chunked and memory-bounded.
-- **Database snapshots:** Cursor's `state.vscdb` and OpenCode's `opencode.db` are never opened
-  in place. They are copied with their `-wal`/`-shm` sidecars into a private temporary folder,
+- **Database snapshots:** Cursor's `state.vscdb`, OpenCode's `opencode.db` and Antigravity
+  CLI's `conversations/<id>.db` are never opened in place. They are copied with their `-wal`/`-shm` sidecars into a private temporary folder,
   opened read-only, and removed before the read returns.
 - **Does not read** process/liveness registries as a source of truth. They are evidence only.
 - **Touches nothing** in the agents: no hooks, config changes, or subprocesses. **No

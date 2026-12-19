@@ -1,0 +1,7 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 with the mock returning HTTP 429 and one attempt allowed (the CI driver's retry cap): one `ERROR_MESSAGE` row; firm errored with `stop_reason: usage_limit`."
+redaction = "redaction.json"

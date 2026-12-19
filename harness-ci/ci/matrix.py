@@ -18,11 +18,12 @@ from collections.abc import Iterable
 PINNED = {
     "claude-code": ("2.1.281", "2.1.310"),
     "pi": ("1.4.0",),
-    "codex": ("0.160.1",),
+    "codex": ("0.160.1", "0.179.0"),
     "opencode": ("1.19.4",),
     "cursor": ("2026.10.01-e373342",),
     "gemini": ("0.65.0",),
     "copilot": ("1.0.103",),
+    "antigravity": ("1.6.1",),
 }
 DEFAULT_OSES = ("ubuntu-latest", "macos-latest")
 

@@ -1,0 +1,21 @@
+{
+  "name": "antigravity_tool",
+  "description": "Antigravity CLI runs run_command. The call is on disk before the tool runs, so the session is firmly running a tool, then Done.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_tool.json",
+  "prompt": "use the tool",
+  "run_for_ms": 30000,
+  "no_approval": true,
+  "expected_activity": [
+    {
+      "activity": "running_tool",
+      "when": "ever",
+      "certainty": "firm"
+    },
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

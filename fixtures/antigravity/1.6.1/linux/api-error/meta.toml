@@ -1,0 +1,8 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: HTTP 529. Antigravity CLI does not retry it and writes no transcript row; the conversation database's last execution ended in an error, with the message. Captured by `harness-ci/driver/scenarios/antigravity_api_error.json`."
+redaction = "redaction.json"
+notes = "NOTES.md"

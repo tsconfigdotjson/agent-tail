@@ -1,0 +1,37 @@
+{
+  "name": "antigravity_sigstop_wake_answer",
+  "description": "Antigravity CLI is frozen on an ask_question dialog (firm awaiting_answer), then wakes, is answered, and completes the turn.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_ask_question.json",
+  "pty": true,
+  "command": [
+    "agy",
+    "--no-server",
+    "--settings",
+    "{\"modelProvider\":\"gemini\"}",
+    "--dangerously-skip-permissions"
+  ],
+  "prompt": "ask me",
+  "freeze": {
+    "on_activity": "awaiting_answer",
+    "after_ms": 500,
+    "for_ms": 3000,
+    "resume_delay_ms": 1000,
+    "resume_send": "\r"
+  },
+  "run_for_ms": 45000,
+  "expected_activity": [
+    {
+      "activity": "awaiting_answer",
+      "when": "ever",
+      "certainty": "firm",
+      "screen": "ask_user_question"
+    },
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm",
+      "screen": "idle"
+    }
+  ]
+}

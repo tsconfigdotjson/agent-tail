@@ -1,0 +1,7 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: one print-mode prompt, one `PLANNER_RESPONSE` with no tool calls. Captured by `harness-ci/driver/scenarios/antigravity_plain_qa.json`."
+redaction = "redaction.json"

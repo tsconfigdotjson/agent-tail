@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "file": "session.jsonl",
+  "lorem": false,
+  "lines": 4,
+  "bytes_before": 1427,
+  "bytes_after": 1427,
+  "replacements": {},
+  "offsets": [
+    {
+      "line": 1,
+      "before_start": 0,
+      "before_end": 560,
+      "after_start": 0,
+      "after_end": 560,
+      "delta": 0
+    },
+    {
+      "line": 2,
+      "before_start": 560,
+      "before_end": 943,
+      "after_start": 560,
+      "after_end": 943,
+      "delta": 0
+    },
+    {
+      "line": 3,
+      "before_start": 943,
+      "before_end": 1202,
+      "after_start": 943,
+      "after_end": 1202,
+      "delta": 0
+    },
+    {
+      "line": 4,
+      "before_start": 1202,
+      "before_end": 1427,
+      "after_start": 1202,
+      "after_end": 1427,
+      "delta": 0
+    }
+  ],
+  "findings": [],
+  "malformed_lines": []
+}

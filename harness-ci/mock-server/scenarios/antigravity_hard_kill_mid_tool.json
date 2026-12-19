@@ -1,0 +1,47 @@
+{
+  "name": "antigravity_hard_kill_mid_tool",
+  "description": "A long run_command with no reply after it, so Antigravity CLI can be hard-killed while the command is still running in the foreground.",
+  "steps": [
+    {
+      "expect": {
+        "user_contains": "sleep"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "tool_use",
+            "name": "run_command",
+            "input": {
+              "CommandLine": "sleep 60",
+              "toolSummary": "Sleep",
+              "WaitMsBeforeAsync": 60000
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 11,
+          "output_tokens": 6
+        },
+        "fault": {
+          "type": "slow_first_token",
+          "delay_ms": 500
+        }
+      }
+    },
+    {
+      "expect": {},
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Picking up after the restart."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    }
+  ]
+}

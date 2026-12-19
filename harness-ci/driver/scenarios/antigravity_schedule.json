@@ -1,0 +1,16 @@
+{
+  "name": "antigravity_schedule",
+  "description": "The schedule tool arms a one-shot timer: Done with a pending wakeup, then the timer's prompt runs another generation.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_schedule.json",
+  "prompt": "set a timer",
+  "run_for_ms": 45000,
+  "no_approval": true,
+  "expected_activity": [
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

@@ -37,6 +37,7 @@ fn harness_for(scenario: &Path, root: &Path) -> Harness {
         "opencode" => Harness::OpenCode,
         "gemini" => Harness::Gemini,
         "copilot" => Harness::Copilot,
+        "antigravity" => Harness::Antigravity,
         other => panic!("{}: unknown harness folder {other}", scenario.display()),
     }
 }
@@ -124,6 +125,17 @@ fn every_expected_status_checkpoint_holds() {
                         .unwrap_or_else(|| panic!("{}: no helper metadata {key}", scenario.display()));
                     reducer.feed_helper_meta(&format!("subagents/{key}.jsonl"), bytes);
                 }
+                // Antigravity CLI: a dump of the conversation database as it was at this
+                // point; without the key the checkpoint is the transcript alone.
+                if harness == Harness::Antigravity {
+                    let conversation = checkpoint["conversation_db"].as_str().map(|name| {
+                        let path = input.join(name);
+                        let bytes = fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+                        agent_tail::AntigravityConversation::from_json(&bytes)
+                            .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+                    });
+                    reducer.set_antigravity_conversation(conversation.as_ref());
+                }
                 seen[index] = true;
                 let now = time + std::time::Duration::from_secs_f64(checkpoint["now_offset_s"].as_f64().unwrap());
                 let state = serde_json::to_value(reducer.state(now)).unwrap();
@@ -168,6 +180,10 @@ fn every_expected_status_checkpoint_holds() {
 /// `time_created`/`time_updated` in Unix milliseconds.
 fn entry_time(entry: &Value) -> Option<Timestamp> {
     if let Some(time) = entry["timestamp"].as_str().and_then(Timestamp::parse_rfc3339) {
+        return Some(time);
+    }
+    // Antigravity CLI's steps.
+    if let Some(time) = entry["created_at"].as_str().and_then(Timestamp::parse_rfc3339) {
         return Some(time);
     }
     if let Some(time) = entry["startTime"].as_str().and_then(Timestamp::parse_rfc3339) {

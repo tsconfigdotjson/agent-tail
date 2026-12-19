@@ -61,6 +61,13 @@ and always accepted. Optional `permission`, `sandbox`, `title`, `error`, `cost_u
 `out_tokens`, `usage`, `recent`, `background` and `pending_wakeups` fields are compared when
 present.
 
+An Antigravity CLI step is dated by its `created_at`. Its checkpoints may carry
+`"conversation_db": "<file under input/>"`: the conversation database as it was at that point,
+in the JSON form `agent-tail fixture conversation-db <conversations/ID.db>` prints (steps with
+type, status, tool name and time; executions with termination reason, last step and error; the
+workspace; the parent id). It is applied before the check. A checkpoint without the key is
+checked from the transcript alone, so one scenario can pin both answers.
+
 ## Shape survey
 
 `agent-tail survey [--drift] [PATH…]` records structure only: record types, field paths,

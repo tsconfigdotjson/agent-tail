@@ -1,0 +1,7 @@
+harness = "codex"
+version = "0.179.0"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Codex 0.179.0 against the mock: SIGKILL while a `danger-full-access` `exec_command` sleep runs. The rollout ends on the pending `function_call`: no output, `turn_aborted` or `task_complete`. Captured by `harness-ci/driver/scenarios/codex_hard_kill_mid_tool.json`."
+redaction = "redaction.json"

@@ -32,6 +32,12 @@ pub const SWEEP_EVERY: Duration = Duration::from_secs(10);
 #[cfg(feature = "sqlite")]
 pub const CURSOR_STATE_DB_EVERY: Duration = Duration::from_secs(30);
 
+/// How often one Antigravity CLI conversation database is copied and read, at most. Each
+/// conversation has a database of its own (about a megabyte with its `-wal`), whose stamp is
+/// checked on every poll and which is only read again when that changed.
+#[cfg(feature = "sqlite")]
+pub const ANTIGRAVITY_DB_EVERY: Duration = Duration::from_secs(1);
+
 /// How much of a transcript is read at once: a session's first read holds
 /// this, and the line it ends in, rather than the whole file (a long session is hundreds of
 /// MB).
@@ -114,6 +120,24 @@ pub struct Tracker {
     /// Whether `OPENCODE_DB` may move the database path (only `from_env`).
     #[cfg(feature = "sqlite")]
     opencode_env: bool,
+    /// Antigravity CLI's conversation databases, by the transcript each belongs to.
+    #[cfg(feature = "sqlite")]
+    antigravity_dbs: HashMap<PathBuf, AntigravityDatabase>,
+    /// Antigravity CLI working directories by conversation id, from
+    /// `cache/last_conversations.json`. That file only names the newest conversation of each
+    /// cwd, so what it said earlier is kept.
+    antigravity_cwds: HashMap<String, String>,
+    /// When `last_conversations.json` was last read and how long it was; None: it was missing.
+    antigravity_cwds_stamp: Option<(SystemTime, u64)>,
+}
+
+/// One Antigravity CLI conversation database as last read. `conversation` is None when the
+/// read failed; the stamp still moves on, so a broken database isn't copied every poll.
+#[cfg(feature = "sqlite")]
+struct AntigravityDatabase {
+    stamp: DbStamp,
+    read_at: Timestamp,
+    conversation: Option<crate::AntigravityConversation>,
 }
 
 /// A transcript being followed.
@@ -243,6 +267,10 @@ impl Tracker {
             opencode_db: None,
             #[cfg(feature = "sqlite")]
             opencode_env: false,
+            #[cfg(feature = "sqlite")]
+            antigravity_dbs: HashMap::new(),
+            antigravity_cwds: HashMap::new(),
+            antigravity_cwds_stamp: None,
         }
     }
 
@@ -294,6 +322,93 @@ impl Tracker {
             };
             self.codex_index.insert(id.into(), title.into());
         }
+    }
+
+    /// Antigravity CLI's transcript lines carry no cwd. `cache/last_conversations.json`,
+    /// beside `brain/`, maps each cwd to the newest conversation started there: read it
+    /// when it changes, and name the project of each session it knows.
+    fn refresh_antigravity_cwds(&mut self) {
+        let Some((_, root)) = self.roots.iter().find(|(harness, _)| *harness == Harness::Antigravity) else { return };
+        if !self.sessions.values().any(|followed| followed.reducer.harness() == Harness::Antigravity) {
+            return;
+        }
+        let path = root.parent().unwrap_or(root).join("cache").join("last_conversations.json");
+        let stamp = std::fs::metadata(&path).and_then(|meta| Ok((meta.modified()?, meta.len()))).ok();
+        if stamp != self.antigravity_cwds_stamp {
+            self.antigravity_cwds_stamp = stamp;
+            if let Ok(bytes) = std::fs::read(&path)
+                && let Ok(serde_json::Value::Object(map)) = serde_json::from_slice(&bytes)
+            {
+                for (cwd, id) in map {
+                    if let Some(id) = id.as_str().filter(|id| !id.is_empty()) {
+                        self.antigravity_cwds.insert(id.into(), cwd);
+                    }
+                }
+            }
+        }
+        for followed in self.sessions.values_mut() {
+            if followed.reducer.harness() == Harness::Antigravity
+                && let Some(cwd) = self.antigravity_cwds.get(followed.reducer.session_id())
+            {
+                followed.reducer.set_cwd(cwd);
+            }
+        }
+    }
+
+    /// Read each followed Antigravity CLI conversation's database when it changed (at most
+    /// every [`ANTIGRAVITY_DB_EVERY`]) and hand it to the session: a waiting permission
+    /// prompt, an Esc while thinking and a terminal API error are only there.
+    #[cfg(feature = "sqlite")]
+    fn refresh_antigravity_dbs(&mut self, now: Timestamp) {
+        let mut live = HashSet::new();
+        for (path, followed) in &mut self.sessions {
+            if followed.reducer.harness() != Harness::Antigravity {
+                continue;
+            }
+            let Some(db_path) = crate::antigravity_db_path(path) else { continue };
+            let stamp = db_stamp(&db_path);
+            if stamp.main.is_none() {
+                followed.reducer.set_antigravity_conversation(None);
+                continue;
+            }
+            live.insert(path.clone());
+            let due = self.antigravity_dbs.get(path).is_none_or(|database| {
+                database.stamp != stamp
+                    && !(0.0..ANTIGRAVITY_DB_EVERY.as_secs_f64())
+                        .contains(&(now.as_secs_f64() - database.read_at.as_secs_f64()))
+            });
+            if due {
+                let conversation = crate::read_antigravity_db(&db_path).ok();
+                self.antigravity_dbs.insert(path.clone(), AntigravityDatabase { stamp, read_at: now, conversation });
+            }
+            let conversation = self.antigravity_dbs.get(path).and_then(|database| database.conversation.as_ref());
+            followed.reducer.set_antigravity_conversation(conversation);
+        }
+        self.antigravity_dbs.retain(|path, _| live.contains(path));
+    }
+
+    /// An Antigravity CLI subagent's conversation is a folder of its own beside its
+    /// parent's. Its writes count as the parent's activity, as a helper's do. Returns the
+    /// subagents' transcripts: they are not sessions of the user's.
+    fn antigravity_subagents(&mut self) -> HashSet<PathBuf> {
+        let mut subagents = HashSet::new();
+        let mut written: Vec<(PathBuf, f64)> = Vec::new();
+        for (path, followed) in &self.sessions {
+            if followed.reducer.harness() != Harness::Antigravity {
+                continue;
+            }
+            let Some(parent) = followed.reducer.subagent_of() else { continue };
+            subagents.insert(path.clone());
+            if let Some(parent) = antigravity_sibling(path, parent) {
+                written.push((parent, followed.reducer.active_at()));
+            }
+        }
+        for (parent, at) in written {
+            if let Some(followed) = self.sessions.get_mut(&parent) {
+                followed.reducer.helper_written(Timestamp::from_secs_f64(at));
+            }
+        }
+        subagents
     }
 
     /// Read each followed Claude Desktop session's sibling `local_<id>.json` when it changes.
@@ -478,8 +593,26 @@ impl Tracker {
         let mut helpers = HashMap::new();
         let mut helped: HashMap<PathBuf, f64> = HashMap::new();
         let mut transcripts = Vec::new();
+        // An Antigravity CLI subagent is a conversation of its own; its writes keep its
+        // parent in the window, as a helper's do.
+        let parents: HashMap<PathBuf, PathBuf> = self
+            .sessions
+            .iter()
+            .filter(|(_, followed)| followed.reducer.harness() == Harness::Antigravity)
+            .filter_map(|(path, followed)| {
+                Some((path.clone(), antigravity_sibling(path, followed.reducer.subagent_of()?)?))
+            })
+            .collect();
+        let mut found = HashSet::new();
         for (harness, path, meta, role) in self.transcripts(cutoff, sweep) {
             let Ok(mtime) = meta.modified() else { continue };
+            if let Some(parent) = parents.get(&path)
+                && mtime >= cutoff
+            {
+                let t = helped.entry(parent.clone()).or_default();
+                *t = t.max(epoch(mtime));
+            }
+            found.insert(path.clone());
             match role {
                 Role::Helper(owner) if mtime >= cutoff => {
                     let t = helped.entry(owner.clone()).or_default();
@@ -488,6 +621,16 @@ impl Tracker {
                 }
                 Role::Helper(_) => {}
                 Role::Session => transcripts.push((harness, path, meta, mtime)),
+            }
+        }
+        // A parent that went quiet before this tracker first looked is not followed yet and
+        // was not listed: read it now that its subagent is known to be at work.
+        for parent in helped.keys().filter(|parent| !found.contains(*parent)) {
+            if parents.values().any(|known| known == parent)
+                && let Ok(meta) = std::fs::symlink_metadata(parent)
+                && let Ok(mtime) = meta.modified()
+            {
+                transcripts.push((Harness::Antigravity, parent.clone(), meta, mtime));
             }
         }
         for (harness, path, meta, mtime) in transcripts {
@@ -581,17 +724,21 @@ impl Tracker {
             }
         }
         self.refresh_desktop_metadata();
+        self.refresh_antigravity_cwds();
 
         #[cfg(feature = "sqlite")]
         {
             self.refresh_cursor_db(now);
             self.apply_cursor_db(now);
             self.refresh_opencode_db();
+            self.refresh_antigravity_dbs(now);
         }
+        let subagents = self.antigravity_subagents();
 
         let mut views: Vec<_> = self
             .sessions
             .iter()
+            .filter(|(p, _)| !subagents.contains(*p))
             .map(|(p, f)| {
                 let key = SessionKey { harness: f.reducer.harness(), path: p.clone() };
                 (f.reducer.active_at(), key, f.reducer.state(now))
@@ -665,6 +812,15 @@ impl Tracker {
         }
         files
     }
+}
+
+/// The transcript of conversation `id` beside the Antigravity CLI transcript at `path`:
+/// `brain/<id>/.system_generated/logs/transcript.jsonl` with that id folder.
+fn antigravity_sibling(path: &Path, id: &str) -> Option<PathBuf> {
+    let brain = path.ancestors().nth(4)?;
+    let tail = path.strip_prefix(path.ancestors().nth(3)?).ok()?;
+    // An id is a folder name, never a path.
+    (!id.is_empty() && !id.contains(['/', '\\']) && id != "..").then(|| brain.join(id).join(tail))
 }
 
 impl Followed {
@@ -2037,5 +2193,213 @@ mod tests {
         t.swept = None;
         assert_eq!(polled_at(&mut t, now), [("app".into(), "done".into()), ("site".into(), "thinking".into())]);
         assert!(t.cursor_db.is_some(), "a Cursor session: the database is read");
+    }
+
+    /// `home`'s Antigravity CLI transcript of conversation `id`, written.
+    fn antigravity_session(home: &Path, id: &str, entries: &[Value]) -> PathBuf {
+        let logs = home.join(".gemini/antigravity-cli/brain").join(id).join(".system_generated/logs");
+        std::fs::create_dir_all(&logs).unwrap();
+        let path = logs.join("transcript.jsonl");
+        std::fs::write(&path, jsonl(entries)).unwrap();
+        path
+    }
+
+    fn antigravity_prompt(step: u64, text: &str, ago: f64) -> Value {
+        json!({"step_index": step, "source": "USER_EXPLICIT", "type": "USER_INPUT", "status": "DONE",
+            "created_at": at(ago), "content": format!("<USER_REQUEST>\n{text}\n</USER_REQUEST>")})
+    }
+
+    fn antigravity_planner(step: u64, text: &str, tool: Option<&str>, ago: f64) -> Value {
+        let mut entry = json!({"step_index": step, "source": "MODEL", "type": "PLANNER_RESPONSE", "status": "DONE",
+            "created_at": at(ago), "content": text});
+        if let Some(tool) = tool {
+            entry["tool_calls"] = json!([{"name": tool, "args": {"CommandLine": "\"make\""}}]);
+        }
+        entry
+    }
+
+    #[test]
+    fn tracker_reads_antigravity_transcripts_and_names_the_project_from_the_cwd_cache() {
+        let home = tempfile::tempdir().unwrap();
+        let id = "0b543f1d-9c0d-41fe-8f52-247b45f2ef7c";
+        let path = antigravity_session(
+            home.path(),
+            id,
+            &[antigravity_prompt(0, "say hello", 3.0), antigravity_planner(1, "Hello.", None, 2.0)],
+        );
+        // The same steps again, untruncated and cut into chunks: not sessions.
+        let logs = path.parent().unwrap();
+        std::fs::copy(&path, logs.join("transcript_full.jsonl")).unwrap();
+        for copy in ["transcript", "transcript_full"] {
+            let chunks = logs.join("chunks").join(copy);
+            std::fs::create_dir_all(&chunks).unwrap();
+            std::fs::copy(&path, chunks.join("00000000.jsonl")).unwrap();
+        }
+        let mut t = Tracker::new(home.path(), hours(1.0));
+        let v = t.poll(wall());
+        assert_eq!(v.len(), 1, "{v:?}");
+        assert_eq!((v[0].0.harness, &v[0].0.path), (Harness::Antigravity, &path));
+        assert_eq!((label(&v[0].1), v[0].1.meta.title.as_str()), ("done", "say hello"));
+        assert_eq!(v[0].1.meta.project, "", "no line names the cwd");
+
+        let cache = home.path().join(".gemini/antigravity-cli/cache");
+        std::fs::create_dir_all(&cache).unwrap();
+        std::fs::write(cache.join("last_conversations.json"), json!({"/w/my app": id, "/w/other": "x"}).to_string())
+            .unwrap();
+        assert_eq!(polled(&mut t), [("my app".into(), "done".into())]);
+        // A newer conversation takes the cwd's place in the cache; the older keeps its name.
+        std::fs::write(cache.join("last_conversations.json"), json!({"/w/my app": "newer-id"}).to_string()).unwrap();
+        assert_eq!(polled(&mut t), [("my app".into(), "done".into())]);
+    }
+
+    #[test]
+    fn an_antigravity_subagent_is_its_parents_helper_not_a_session() {
+        let home = tempfile::tempdir().unwrap();
+        let (parent, child) = ("0b543f1d-9c0d-41fe-8f52-247b45f2ef7c", "1fd9683d-18b6-404b-bbb5-f9b294045003");
+        let created = format!(
+            "Created At: {}\nCompleted At: {}\nCreated the following subagent:\n{{\n  \"conversationId\": \"{child}\"\n}}",
+            at(8.0),
+            at(8.0)
+        );
+        antigravity_session(
+            home.path(),
+            parent,
+            &[
+                antigravity_prompt(0, "use a subagent", 9.0),
+                json!({"step_index": 1, "source": "MODEL", "type": "PLANNER_RESPONSE", "status": "DONE", "created_at": at(8.0),
+                    "tool_calls": [{"name": "invoke_subagent", "args": {"Prompt": "\"run it\"", "TypeName": "\"self\""}}]}),
+                json!({"step_index": 2, "source": "MODEL", "type": "GENERIC", "status": "DONE", "created_at": at(8.0), "content": created}),
+                antigravity_planner(3, "Started a subagent.", None, 7.0),
+            ],
+        );
+        let message = format!(
+            "<SYSTEM_MESSAGE>\n[Message] timestamp=x sender={parent} priority=MESSAGE_PRIORITY_HIGH content=run it\n</SYSTEM_MESSAGE>"
+        );
+        antigravity_session(
+            home.path(),
+            child,
+            &[
+                json!({"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "status": "DONE", "created_at": at(8.0), "content": message}),
+                antigravity_planner(1, "", Some("run_command"), 7.0),
+            ],
+        );
+        let mut t = Tracker::new(home.path(), hours(1.0));
+        let v = t.poll(wall());
+        assert_eq!(v.len(), 1, "the subagent's conversation is not listed: {v:?}");
+        assert_eq!(v[0].1.activity, crate::Activity::BackgroundWork);
+        assert_eq!(v[0].1.background.len(), 1);
+        assert_eq!(v[0].1.background[0].id, child);
+    }
+
+    #[test]
+    fn a_working_antigravity_subagent_keeps_its_quiet_parent_in_the_window() {
+        let home = tempfile::tempdir().unwrap();
+        let (parent, child) = ("0b543f1d-9c0d-41fe-8f52-247b45f2ef7c", "1fd9683d-18b6-404b-bbb5-f9b294045003");
+        let created = format!("Created the following subagent:\n{{\n  \"conversationId\": \"{child}\"\n}}");
+        let old = 110.0 * 60.0;
+        let parent_path = antigravity_session(
+            home.path(),
+            parent,
+            &[
+                antigravity_prompt(0, "use a subagent", old + 3.0),
+                json!({"step_index": 1, "source": "MODEL", "type": "PLANNER_RESPONSE", "status": "DONE", "created_at": at(old + 2.0),
+                    "tool_calls": [{"name": "invoke_subagent", "args": {"Prompt": "\"run it\""}}]}),
+                json!({"step_index": 2, "source": "MODEL", "type": "GENERIC", "status": "DONE", "created_at": at(old + 2.0), "content": created}),
+                antigravity_planner(3, "Started a subagent.", None, old),
+            ],
+        );
+        set_age(&parent_path, old as u64);
+        let message = format!(
+            "<SYSTEM_MESSAGE>\n[Message] timestamp=x sender={parent} priority=MESSAGE_PRIORITY_HIGH content=run it\n</SYSTEM_MESSAGE>"
+        );
+        antigravity_session(
+            home.path(),
+            child,
+            &[
+                json!({"step_index": 0, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "status": "DONE", "created_at": at(old), "content": message}),
+                antigravity_planner(1, "", Some("run_command"), 5.0),
+            ],
+        );
+        // The parent was last written outside the window, and this tracker never saw it at
+        // work: the first poll learns whose the subagent is, the second reads the parent.
+        let mut t = Tracker::new(home.path(), hours(1.0));
+        assert!(t.poll(wall()).is_empty(), "the subagent alone is not a session");
+        let v = t.poll(wall());
+        assert_eq!(v.len(), 1, "{v:?}");
+        assert_eq!((&v[0].0.path, v[0].1.activity), (&parent_path, crate::Activity::BackgroundWork));
+        assert_eq!(t.poll(wall()).len(), 1, "and it stays");
+    }
+
+    #[cfg(feature = "sqlite")]
+    #[test]
+    fn antigravity_db_makes_an_approval_wait_and_an_esc_while_thinking_firm() {
+        let home = tempfile::tempdir().unwrap();
+        // Steps dated a few seconds ago, as a live database's are.
+        let database = |dir: &Path, steps: &[(i64, i64, Option<&str>)], executions: &[(u64, u64, Option<&str>)]| {
+            crate::antigravity::tests::database_at(dir, wall().as_secs_f64() as u64 - 5, steps, executions)
+        };
+        let root = home.path().join(".gemini/antigravity-cli");
+        // The conversation id is the database's file stem; the test builder names it c1.
+        antigravity_session(
+            home.path(),
+            "c1",
+            &[antigravity_prompt(0, "build it", 40.0), antigravity_planner(1, "Running.", Some("run_command"), 39.0)],
+        );
+        set_age(&home.path().join(".gemini/antigravity-cli/brain/c1/.system_generated/logs/transcript.jsonl"), 39);
+        let mut t = Tracker::new(home.path(), hours(1.0));
+        let v = t.poll(wall());
+        assert_eq!(
+            (v[0].1.activity, v[0].1.certainty, v[0].1.reason),
+            (crate::Activity::AwaitingApproval, crate::Certainty::Inferred, crate::Reason::ToolCallStalled),
+            "no database: a pending tool is the usual timing guess"
+        );
+
+        // The tool's step is waiting on the permission prompt.
+        database(&root, &[(14, 3, None), (15, 3, None), (132, 9, Some("run_command"))], &[]);
+        let now = Timestamp::from_secs_f64(wall().as_secs_f64() + 2.0);
+        let v = t.poll(now);
+        assert_eq!(
+            (v[0].1.activity, v[0].1.certainty, v[0].1.reason),
+            (crate::Activity::AwaitingApproval, crate::Certainty::Firm, crate::Reason::ComposerStatus)
+        );
+        assert_eq!(v[0].1.meta.project, "my app", "the database names the workspace");
+
+        // The database was written a moment after this poll's clock was read.
+        let v = t.poll(Timestamp::from_secs_f64(wall().as_secs_f64() - 0.5));
+        assert_eq!((v[0].1.activity, v[0].1.certainty), (crate::Activity::AwaitingApproval, crate::Certainty::Firm));
+
+        // Approved: the step runs. Running for a long time is still running, not a guess.
+        database(&root, &[(14, 3, None), (15, 3, None), (132, 2, Some("run_command"))], &[]);
+        let now = Timestamp::from_secs_f64(now.as_secs_f64() + 2.0);
+        let v = t.poll(now);
+        assert_eq!((v[0].1.activity, v[0].1.certainty), (crate::Activity::RunningTool, crate::Certainty::Firm));
+
+        // Esc while the model was thinking leaves no transcript row; the execution says so.
+        antigravity_session(home.path(), "c1", &[antigravity_prompt(0, "build it", 3.0)]);
+        database(&root, &[(14, 3, None)], &[(2, 0, None)]);
+        t.swept = None;
+        let now = Timestamp::from_secs_f64(now.as_secs_f64() + 2.0);
+        let v = t.poll(now);
+        assert_eq!((v[0].1.activity, v[0].1.certainty), (crate::Activity::Interrupted, crate::Certainty::Firm));
+
+        // An API error the CLI gave up on: the database has the error, and its quota reset.
+        let text = "execution error: Error 429, Message: Quota will reset at 2026-12-20T03:50:00Z., Status: RESOURCE_EXHAUSTED";
+        database(&root, &[(14, 3, None), (17, 3, None)], &[(1, 0, Some(text))]);
+        let now = Timestamp::from_secs_f64(now.as_secs_f64() + 2.0);
+        let v = t.poll(now);
+        assert_eq!((v[0].1.activity, v[0].1.error.as_deref()), (crate::Activity::Errored, Some(text)));
+        assert_eq!(v[0].1.stop_reason, Some(crate::StopReason::UsageLimit));
+        assert_eq!(v[0].1.resets_at, Timestamp::parse_rfc3339("2026-12-20T03:50:00Z"));
+
+        // The next prompt is in the transcript before the database is read again: the old
+        // verdict is dropped as soon as the transcript passes the step it was about.
+        let path = antigravity_session(
+            home.path(),
+            "c1",
+            &[antigravity_prompt(0, "build it", 3.0), antigravity_prompt(2, "again", 0.0)],
+        );
+        set_age(&path, 0);
+        let v = t.poll(now);
+        assert_eq!(v[0].1.activity, crate::Activity::Thinking);
     }
 }

@@ -18,6 +18,7 @@ fn path(h: Harness) -> &'static Path {
         Harness::Codex => "/h/.codex/sessions/2026/10/23/rollout-x.jsonl",
         Harness::Pi => "/h/.pi/agent/sessions/--w-app--/2026-10-23T12-00-00-000Z_s1.jsonl",
         Harness::OpenCode => "/h/.local/share/opencode/opencode.db",
+        Harness::Antigravity => "/h/.gemini/antigravity-cli/brain/c1/.system_generated/logs/transcript.jsonl",
         _ => "/h/.claude/projects/-w-app/s1.jsonl",
     })
 }
@@ -210,13 +211,19 @@ proptest! {
     }
 }
 
-const FIXTURES: [(Harness, &str); 6] = [
+const FIXTURES: [(Harness, &str); 9] = [
     (Harness::ClaudeCode, include_str!("../../../fixtures/claude-code/2.1/linux/seed-session/input/session.jsonl")),
     (Harness::Codex, include_str!("../../../fixtures/codex/0.160/linux/seed-exec/input/session.jsonl")),
     (Harness::Codex, include_str!("../../../fixtures/codex/0.160/linux/seed-resume/input/session.jsonl")),
     (Harness::Cursor, include_str!("../../../fixtures/cursor/unknown/any/seed-session/input/session.jsonl")),
     (Harness::Pi, include_str!("../../../fixtures/pi/1.4/linux/plain-qa/input/session.jsonl")),
     (Harness::OpenCode, include_str!("../../../fixtures/opencode/1.19.4/linux/plain-qa/input/session.jsonl")),
+    (Harness::Antigravity, include_str!("../../../fixtures/antigravity/1.6.1/linux/tool/input/session.jsonl")),
+    (
+        Harness::Antigravity,
+        include_str!("../../../fixtures/antigravity/1.6.1/linux/background-command/input/session.jsonl"),
+    ),
+    (Harness::Antigravity, include_str!("../../../fixtures/antigravity/1.6.1/linux/usage-limit/input/session.jsonl")),
 ];
 
 proptest! {

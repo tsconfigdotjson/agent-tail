@@ -36,9 +36,38 @@ pub fn read_screen(harness: Harness, screen: &str) -> ScreenReading {
     match harness {
         Harness::ClaudeCode => read_claude(screen),
         Harness::Codex => read_codex(screen),
+        Harness::Antigravity => read_antigravity(screen),
         Harness::Cursor | Harness::OpenCode => ScreenReading { state: ScreenState::Unknown, background_agents: false },
         _ => ScreenReading { state: ScreenState::Unknown, background_agents: false },
     }
+}
+
+/// Antigravity CLI 1.6.1's TUI. A dialog (permission, question) is drawn above a footer
+/// that still says `esc to cancel`, so the dialogs are looked for first.
+fn read_antigravity(screen: &str) -> ScreenReading {
+    let lines = normalized_lines(screen);
+    let any = |wanted: &[&str]| lines.iter().any(|line| wanted.iter().any(|text| line.contains(text)));
+    let state = if any(&["requesting permission for:", "run this command?"]) {
+        ScreenState::PermissionPrompt
+    } else if any(&["enter select · esc skip"]) || lines.iter().any(|line| antigravity_question(line)) {
+        ScreenState::AskUserQuestion
+    } else if any(&["esc to cancel"]) {
+        ScreenState::Working
+    } else if any(&["? for shortcuts"]) {
+        ScreenState::Idle
+    } else if any(&["do you trust the contents of this project?", "antigravity cli"]) {
+        ScreenState::Starting
+    } else {
+        ScreenState::Unknown
+    };
+    ScreenReading { state, background_agents: false }
+}
+
+/// The question dialog's heading: `Question 1/1: Which colour?`.
+fn antigravity_question(line: &str) -> bool {
+    let Some(rest) = line.strip_prefix("question ") else { return false };
+    let Some((count, _)) = rest.split_once(':') else { return false };
+    count.split_once('/').is_some_and(|(n, of)| n.parse::<u32>().is_ok() && of.parse::<u32>().is_ok())
 }
 
 fn read_codex(screen: &str) -> ScreenReading {
@@ -174,6 +203,8 @@ fn line_ask(line: &str) -> bool {
         return false;
     }
     phrase_near_start(line, "enter to select")
+        // 2.1.353 leads with the arrows: "↑/↓ to navigate · enter to select · esc to cancel".
+        || (phrase_near_start(line, "to navigate") && line.contains("enter to select"))
         || phrase_near_start(line, "type something.")
         || phrase_near_start(line, "would you like to proceed?")
         || phrase_near_start(line, "ready to code?")
@@ -399,6 +430,26 @@ mod tests {
             esc to interrupt
         "#;
         assert_eq!(claude(screen).state, ScreenState::Working);
+    }
+
+    #[test]
+    fn detects_the_ask_user_question_of_2_1_353() {
+        let screen = r#"
+            ❯ ask which library
+
+            ────────────────────────────────────────
+              Ask · Library
+
+              Which library should we use for dates?
+              ❯ 1. Chrono (Recommended)
+                   Full-featured date and time library
+                2. Time
+                   Smaller standard-style crate
+                3. Type something else
+
+              ↑/↓ to navigate · enter to select · esc to cancel
+        "#;
+        assert_eq!(claude(screen).state, ScreenState::AskUserQuestion);
     }
 
     #[test]
@@ -866,5 +917,24 @@ Working (0s • esc to interrupt)
   gpt-5.4 default · /tmp/work · ⠋                                     ⚠ 1 warning · f2 to view
 ";
         assert_eq!(read_screen(Harness::Codex, screen).state, ScreenState::Idle);
+    }
+
+    #[test]
+    fn reads_the_captured_antigravity_screens() {
+        let state = |screen: &str| read_screen(Harness::Antigravity, screen).state;
+        let idle = "Antigravity CLI 1.6.1\n Gemini API key\n────\n>\n────\n? for shortcuts\nGemini 3.1 Pro · low\n";
+        assert_eq!(state(idle), ScreenState::Idle);
+        let working = "> use the tool\n⣷  Generating...\n────\n>\n────\nesc to cancel\nGemini 3.1 Pro · low\n";
+        assert_eq!(state(working), ScreenState::Working);
+        let permission = "○ Running (sleep 20) (ctrl+o to expand)\n────\nRequesting permission for:\n   sleep 20; printf ok\nRun this command?\n> 1. Yes, run command\n  4. No, cancel\n  ↑/↓ Navigate · tab Amend\nesc to cancel\nGemini 3.1 Pro · low · ⚑ 1 needs you · alt+[ agents\n";
+        assert_eq!(state(permission), ScreenState::PermissionPrompt);
+        let question = "? Which colour?\n────\nQuestion 1/1: Which colour?\n> 1. Red\n  2. Blue\n  3. Write-in...\n  ↑/↓ Navigate · enter Select · esc Skip\nesc to cancel\n";
+        assert_eq!(state(question), ScreenState::AskUserQuestion);
+        let trust =
+            "Accessing workspace:\n/w\nDo you trust the contents of this project?\n> Yes, I trust this folder\n";
+        assert_eq!(state(trust), ScreenState::Starting);
+        // Prose that mentions a question is not the dialog.
+        assert_eq!(state("question about colours: none\n? for shortcuts\n"), ScreenState::Idle);
+        assert_eq!(state(""), ScreenState::Unknown);
     }
 }

@@ -1,0 +1,7 @@
+harness = "codex"
+version = "0.179.0"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Codex 0.179.0 against the mock: one prompt and one answer. `session_meta` adds `account_scoped`, `task_started` adds `turn_attribution`, and `thread_settings_applied` is new; none feeds status. Captured by `harness-ci/driver/scenarios/codex_plain_qa.json`."
+redaction = "redaction.json"

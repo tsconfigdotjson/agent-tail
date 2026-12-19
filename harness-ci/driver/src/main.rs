@@ -224,7 +224,13 @@ async fn run(args: Args) -> Result<(), String> {
     let harness: Harness = scenario.harness.parse().map_err(|e| format!("harness: {e}"))?;
     if !matches!(
         harness,
-        Harness::ClaudeCode | Harness::Codex | Harness::Pi | Harness::OpenCode | Harness::Gemini | Harness::Copilot
+        Harness::ClaudeCode
+            | Harness::Codex
+            | Harness::Pi
+            | Harness::OpenCode
+            | Harness::Gemini
+            | Harness::Copilot
+            | Harness::Antigravity
     ) {
         return Err(format!("{} harness is not wired up yet", harness.name()));
     }
@@ -265,7 +271,9 @@ async fn run(args: Args) -> Result<(), String> {
     let scenario_name = scenario.name.clone();
     let run_out = out.clone();
     let outcome = tokio::task::spawn_blocking(move || {
-        let use_pty = scenario.pty.unwrap_or(!matches!(harness, Harness::Pi | Harness::Gemini | Harness::Copilot));
+        let use_pty = scenario
+            .pty
+            .unwrap_or(!matches!(harness, Harness::Pi | Harness::Gemini | Harness::Copilot | Harness::Antigravity));
         if use_pty {
             run_pty(scenario, harness, addr.to_string(), run_state, run_out, &home, &work)
         } else {
@@ -353,6 +361,11 @@ fn run_headless_json(
                 builder.env("COPILOT_MODEL", "test-model");
                 builder.env("CI", "true");
                 builder.env("NO_COLOR", "1");
+            }
+            Harness::Antigravity => {
+                for (key, value) in antigravity_env(&addr) {
+                    builder.env(key, value);
+                }
             }
             _ => {}
         }
@@ -502,6 +515,9 @@ fn run_headless_json(
     let transcript = tail.as_ref().map(|tail| tail.path.clone());
     let dumps = collect_transcript_dumps(home, harness);
     copy_transcripts(&dumps, &out)?;
+    if harness == Harness::Antigravity && !dumps.is_empty() {
+        dump_antigravity_dbs(&out.join("transcripts"), home)?;
+    }
     let expectations: Vec<score::Expectation> =
         scenario.expected_activity.iter().map(score::ExpectedOne::expectation).collect();
     let score = score::score(&score::ScoreRequest {
@@ -592,6 +608,9 @@ fn run_pty(
     let transcript = tail.as_ref().map(|tail| tail.path.clone());
     let dumps = collect_transcript_dumps(home, harness);
     copy_transcripts(&dumps, &out)?;
+    if harness == Harness::Antigravity && !dumps.is_empty() {
+        dump_antigravity_dbs(&out.join("transcripts"), home)?;
+    }
     let helpers = collect_helpers(home);
     copy_helpers(&helpers, &out)?;
     let expectations: Vec<score::Expectation> =
@@ -861,6 +880,11 @@ fn drive_phase(drive: DrivePhase<'_>) -> Result<(), String> {
             builder.env("COPILOT_MODEL", "test-model");
             builder.env("CI", "true");
             builder.env("NO_COLOR", "1");
+        }
+        Harness::Antigravity => {
+            for (key, value) in antigravity_env(addr) {
+                builder.env(key, value);
+            }
         }
         _ => {}
     }
@@ -1192,6 +1216,23 @@ fn snapshot_transcripts(out: &Path, home: &Path, harness: Harness, label: &str) 
         let path = dir.join(&dump.name);
         std::fs::write(&path, &dump.jsonl).map_err(|error| format!("write {}: {error}", path.display()))?;
     }
+    if harness == Harness::Antigravity {
+        dump_antigravity_dbs(&dir, home)?;
+    }
+    Ok(())
+}
+
+/// Antigravity CLI: write each conversation's database beside its transcript dump, as the
+/// one-line JSON a fixture commits (`<conversation-id>.conversation-db.json`). The status a
+/// permission prompt, an Esc while thinking or a terminal API error leaves is only there.
+fn dump_antigravity_dbs(dir: &Path, home: &Path) -> Result<(), String> {
+    for (name, transcript) in antigravity_transcripts(home) {
+        let Some(db) = agent_tail::antigravity_db_path(&transcript) else { continue };
+        let Ok(conversation) = agent_tail::read_antigravity_db(&db) else { continue };
+        let path = dir.join(name.replace(".jsonl", ".conversation-db.json"));
+        std::fs::write(&path, format!("{}\n", conversation.to_json()))
+            .map_err(|error| format!("write {}: {error}", path.display()))?;
+    }
     Ok(())
 }
 
@@ -1351,6 +1392,10 @@ fn read_session_id(home: &Path, harness: Harness) -> Option<String> {
         return read_opencode_state(home)?.latest().map(|session| session.id.clone());
     }
     let path = find_transcript(home, harness)?;
+    if harness == Harness::Antigravity {
+        // No line carries the id: it is the conversation's folder name.
+        return path.ancestors().nth(3)?.file_name()?.to_str().map(str::to_string);
+    }
     let text = std::fs::read_to_string(path).ok()?;
     session_id_in(&text)
 }
@@ -1402,6 +1447,12 @@ fn collect_transcript_dumps(home: &Path, harness: Harness) -> Vec<score::Transcr
             .sessions
             .into_iter()
             .map(|session| score::TranscriptDump { name: format!("{}.jsonl", session.id), jsonl: session.to_jsonl() })
+            .collect();
+    }
+    if harness == Harness::Antigravity {
+        return antigravity_transcripts(home)
+            .into_iter()
+            .filter_map(|(name, path)| Some(score::TranscriptDump { name, jsonl: std::fs::read_to_string(path).ok()? }))
             .collect();
     }
     let mut found = Vec::new();
@@ -1506,8 +1557,35 @@ fn default_command(harness: Harness) -> Vec<String> {
             "--trust-folder".into(),
             "-p".into(),
         ],
+        // `--no-server` keeps the language server in this process (no shared daemon to
+        // outlive the run); the session-only `modelProvider` setting sends requests to
+        // Gemini's API, which GOOGLE_GEMINI_BASE_URL points at the mock.
+        Harness::Antigravity => vec![
+            "agy".into(),
+            "--no-server".into(),
+            "--settings".into(),
+            ANTIGRAVITY_SETTINGS.into(),
+            "--dangerously-skip-permissions".into(),
+            "-p".into(),
+        ],
         _ => vec![],
     }
+}
+
+/// Antigravity CLI's session-only settings: use the Gemini API (which the mock speaks), not
+/// the account-bound default provider.
+const ANTIGRAVITY_SETTINGS: &str = r#"{"modelProvider":"gemini"}"#;
+
+/// Antigravity CLI with no account: a dummy Gemini API key, the mock as Gemini's base URL,
+/// no self-update (the pinned binary must stay the pinned binary, and CI stays offline), and
+/// one API attempt, so an error scenario is not eight attempts with backoff.
+fn antigravity_env(addr: &str) -> Vec<(&'static str, String)> {
+    vec![
+        ("GEMINI_API_KEY", DUMMY_KEY.to_string()),
+        ("GOOGLE_GEMINI_BASE_URL", format!("http://{addr}")),
+        ("AGY_CLI_DISABLE_AUTO_UPDATE", "1".to_string()),
+        ("AGY_CLI_MODEL_API_MAX_RETRIES", "1".to_string()),
+    ]
 }
 
 /// OpenCode's isolated provider config. `--auto` approves tools that are not explicitly
@@ -1559,8 +1637,29 @@ fn seed_harness(
         Harness::OpenCode => Ok(()),
         Harness::Gemini => seed_gemini(home, settings),
         Harness::Copilot => Ok(()),
+        Harness::Antigravity => seed_antigravity(home, work),
         _ => Err(format!("{} harness is not wired up yet", harness.name())),
     }
+}
+
+/// Antigravity CLI's TUI opens with an onboarding wizard (theme, terms) and then a
+/// folder-trust dialog. Both are answered ahead of time, as a returning user's would be:
+/// `cache/onboarding.json` marks onboarding complete, and `settings.json` trusts the
+/// workspace. Print mode needs neither, and ignores both.
+fn seed_antigravity(home: &Path, work: &Path) -> Result<(), String> {
+    let dir = home.join(".gemini").join("antigravity-cli");
+    std::fs::create_dir_all(dir.join("cache")).map_err(|e| e.to_string())?;
+    let onboarding = serde_json::json!({
+        "consumerOnboardingComplete": true,
+        "enterpriseOnboardingComplete": true,
+        "onboardingComplete": true,
+    });
+    std::fs::write(dir.join("cache").join("onboarding.json"), serde_json::to_vec_pretty(&onboarding).expect("json"))
+        .map_err(|e| format!("seed Antigravity onboarding.json: {e}"))?;
+    let work = std::fs::canonicalize(work).unwrap_or_else(|_| work.to_path_buf());
+    let settings = serde_json::json!({"trustedWorkspaces": [work.to_string_lossy()]});
+    std::fs::write(dir.join("settings.json"), serde_json::to_vec_pretty(&settings).expect("json"))
+        .map_err(|e| format!("seed Antigravity settings.json: {e}"))
 }
 
 fn seed_pi(home: &Path, mock_addr: &str, extra: &serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
@@ -1742,6 +1841,13 @@ fn library_state(
         let mtime = if tail.touched_after_wake { actual_mtime + wake_offset } else { actual_mtime };
         tail.reducer.transcript_written(mtime);
     }
+    if harness == Harness::Antigravity {
+        // What the tracker does each poll: the conversation database says what the
+        // transcript has no row for (a waiting permission prompt, Esc while thinking).
+        let conversation =
+            agent_tail::antigravity_db_path(&path).and_then(|path| agent_tail::read_antigravity_db(&path).ok());
+        tail.reducer.set_antigravity_conversation(conversation.as_ref());
+    }
     Some(tail.reducer.state(now))
 }
 
@@ -1832,6 +1938,7 @@ fn transcript_root(home: &Path, harness: Harness) -> PathBuf {
         Harness::OpenCode => home.join(".local/share/opencode"),
         Harness::Gemini => home.join(".gemini").join("tmp"),
         Harness::Copilot => home.join(".copilot").join("session-state"),
+        Harness::Antigravity => home.join(".gemini").join("antigravity-cli").join("brain"),
         _ => home.join(".unwired"),
     }
 }
@@ -1848,10 +1955,53 @@ fn find_transcript(home: &Path, harness: Harness) -> Option<PathBuf> {
         let path = opencode_db(home);
         return path.is_file().then_some(path);
     }
+    if harness == Harness::Antigravity {
+        return find_antigravity_transcript(home);
+    }
     let root = transcript_root(home, harness);
     let mut best: Option<(SystemTime, PathBuf)> = None;
     walk(&root, 0, transcript_depth(harness), &mut best);
     best.map(|(_, path)| path)
+}
+
+/// The conversation the user started: `cache/last_conversations.json` maps the workspace to
+/// it. A subagent's conversation is a `brain/` folder of its own and can be the newest file,
+/// so "newest transcript" is only the fallback before that cache is written. Beside each
+/// `transcript.jsonl` are an untruncated copy and byte-split chunks, which are not sessions.
+fn find_antigravity_transcript(home: &Path) -> Option<PathBuf> {
+    let root = home.join(".gemini").join("antigravity-cli");
+    let transcript =
+        |id: &str| root.join("brain").join(id).join(".system_generated").join("logs").join("transcript.jsonl");
+    if let Ok(bytes) = std::fs::read(root.join("cache").join("last_conversations.json"))
+        && let Ok(serde_json::Value::Object(map)) = serde_json::from_slice(&bytes)
+        && let Some(path) = map.values().filter_map(serde_json::Value::as_str).map(transcript).find(|p| p.is_file())
+    {
+        return Some(path);
+    }
+    let mut best: Option<(SystemTime, PathBuf)> = None;
+    for entry in std::fs::read_dir(root.join("brain")).ok()?.flatten() {
+        let path = transcript(&entry.file_name().to_string_lossy());
+        let Ok(modified) = std::fs::metadata(&path).and_then(|meta| meta.modified()) else { continue };
+        if best.as_ref().is_none_or(|(time, _)| modified > *time) {
+            best = Some((modified, path));
+        }
+    }
+    best.map(|(_, path)| path)
+}
+
+/// Every Antigravity conversation's transcript, named `<conversation-id>.jsonl`.
+fn antigravity_transcripts(home: &Path) -> Vec<(String, PathBuf)> {
+    let brain = transcript_root(home, Harness::Antigravity);
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(&brain).into_iter().flatten().flatten() {
+        let id = entry.file_name().to_string_lossy().into_owned();
+        let path = entry.path().join(".system_generated").join("logs").join("transcript.jsonl");
+        if path.is_file() {
+            found.push((format!("{id}.jsonl"), path));
+        }
+    }
+    found.sort();
+    found
 }
 
 fn walk(dir: &Path, depth: usize, max_depth: usize, best: &mut Option<(SystemTime, PathBuf)>) {
@@ -2430,6 +2580,101 @@ mod tests {
                 assert_eq!(mock.steps.len(), 6);
             }
         }
+    }
+
+    #[test]
+    fn the_antigravity_scenarios_parse_and_point_at_valid_mocks() {
+        let listed =
+            std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ci/scenarios-antigravity.txt"))
+                .unwrap();
+        let listed: Vec<&str> =
+            listed.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')).collect();
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("scenarios");
+        let mut on_disk: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .filter_map(|entry| entry.file_name().to_str()?.strip_suffix(".json").map(str::to_string))
+            .filter(|name| name.starts_with("antigravity_"))
+            .collect();
+        on_disk.sort();
+        let mut wanted: Vec<String> = listed.iter().map(|name| (*name).to_string()).collect();
+        wanted.sort();
+        assert_eq!(on_disk, wanted, "every Antigravity scenario runs in CI");
+        for name in &listed {
+            let file = format!("{name}.json");
+            let driver = scenario(&file);
+            assert_eq!(driver.harness, "antigravity", "{name}");
+            assert!(!driver.expected_activity.is_empty(), "{name}");
+            let mock_path = dir.join(&driver.mock);
+            let text =
+                std::fs::read_to_string(&mock_path).unwrap_or_else(|e| panic!("read {}: {e}", mock_path.display()));
+            mock_server::scenario::Scenario::parse(&text)
+                .unwrap_or_else(|e| panic!("parse {}: {e}", mock_path.display()));
+            // A TUI scenario that leaves the permission prompt on must not pass the flag
+            // that removes it; everything else runs unattended.
+            let commands: Vec<&Vec<String>> =
+                std::iter::once(&driver.command).chain(driver.phases.iter().map(|phase| &phase.command)).collect();
+            for command in commands.iter().filter(|command| !command.is_empty()) {
+                assert_eq!(command[0], "agy", "{name}");
+                assert!(command.iter().any(|arg| arg == "--no-server"), "{name}: no shared daemon");
+                assert!(command.windows(2).any(|args| args == ["--settings", ANTIGRAVITY_SETTINGS]), "{name}");
+            }
+        }
+        assert_eq!(default_command(Harness::Antigravity).last().map(String::as_str), Some("-p"));
+        let pending = scenario("antigravity_approval_pending.json");
+        assert_eq!(pending.pty, Some(true));
+        assert!(!pending.command.iter().any(|arg| arg == "--dangerously-skip-permissions"));
+        let end = pending.expected_activity[0].expectation();
+        assert_eq!((end.activity.as_str(), end.certainty.as_deref()), ("awaiting_approval", Some("firm")));
+        let hard = scenario("antigravity_hard_kill_mid_tool.json");
+        assert!(hard.no_approval && hard.keys.is_empty(), "the kill is the driver's end-of-phase SIGKILL");
+        let hard_end = hard.expected_activity[0].expectation();
+        assert_eq!((hard_end.activity.as_str(), hard_end.when), ("running_tool", score::ExpectWhen::End));
+        let resume = scenario("antigravity_hard_kill_resume.json");
+        assert!(resume.phases[1].prompt.is_none(), "the resume types nothing");
+        assert!(resume.phases[1].command.windows(2).any(|args| args == ["--conversation", "{{session_id}}"]));
+        let long_gap = scenario("antigravity_sigstop_wake_done_long_gap.json");
+        let freeze = long_gap.freeze.as_ref().unwrap();
+        assert!(freeze.drop_connections);
+        assert_eq!(freeze.advance_now_ms, 3_600_000);
+        let env = antigravity_env("127.0.0.1:9");
+        assert!(env.contains(&("GOOGLE_GEMINI_BASE_URL", "http://127.0.0.1:9".to_string())));
+        assert!(env.contains(&("AGY_CLI_DISABLE_AUTO_UPDATE", "1".to_string())));
+    }
+
+    #[test]
+    fn antigravity_is_seeded_past_onboarding_and_its_conversation_is_found_by_workspace() {
+        let home = tempfile::tempdir().unwrap();
+        let work = tempfile::tempdir().unwrap();
+        seed_harness(home.path(), work.path(), Harness::Antigravity, "127.0.0.1:9", &Default::default()).unwrap();
+        let root = home.path().join(".gemini/antigravity-cli");
+        let onboarding: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("cache/onboarding.json")).unwrap()).unwrap();
+        assert_eq!(onboarding["onboardingComplete"], true);
+        let settings: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("settings.json")).unwrap()).unwrap();
+        assert_eq!(settings["trustedWorkspaces"].as_array().unwrap().len(), 1);
+
+        assert_eq!(find_transcript(home.path(), Harness::Antigravity), None);
+        let write = |id: &str| {
+            let logs = root.join("brain").join(id).join(".system_generated/logs");
+            std::fs::create_dir_all(logs.join("chunks/transcript")).unwrap();
+            std::fs::write(logs.join("transcript.jsonl"), "{}\n").unwrap();
+            std::fs::write(logs.join("transcript_full.jsonl"), "{}\n").unwrap();
+            std::fs::write(logs.join("chunks/transcript/00000000.jsonl"), "{}\n").unwrap();
+            logs.join("transcript.jsonl")
+        };
+        let parent = write("parent-id");
+        std::thread::sleep(Duration::from_millis(20));
+        let child = write("child-id");
+        // Before the cache names the conversation, the newest transcript.jsonl is the guess.
+        assert_eq!(find_transcript(home.path(), Harness::Antigravity), Some(child));
+        std::fs::write(root.join("cache/last_conversations.json"), r#"{"/work":"parent-id"}"#).unwrap();
+        assert_eq!(find_transcript(home.path(), Harness::Antigravity), Some(parent));
+        assert_eq!(read_session_id(home.path(), Harness::Antigravity).as_deref(), Some("parent-id"));
+        let dumps = collect_transcript_dumps(home.path(), Harness::Antigravity);
+        let names: Vec<&str> = dumps.iter().map(|dump| dump.name.as_str()).collect();
+        assert_eq!(names, ["child-id.jsonl", "parent-id.jsonl"], "no transcript_full or chunk files");
     }
 
     #[test]

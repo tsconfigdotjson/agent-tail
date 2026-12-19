@@ -1,0 +1,3 @@
+{"after_line":1,"now_offset_s":0,"activity":"thinking","certainty":"firm","reason":"prompt_sent","title":"trigger an error"}
+{"after_line":1,"now_offset_s":5,"conversation_db":"conversation-db.json","activity":"errored","certainty":"firm","reason":"composer_status","error":"execution error: generating and executing: Error 529, Message: overloaded, Status: INTERNAL, Details: []"}
+{"after_line":1,"now_offset_s":905,"conversation_db":"conversation-db.json","activity":"idle","certainty":"firm","reason":"no_writes_for","out_tokens":0}

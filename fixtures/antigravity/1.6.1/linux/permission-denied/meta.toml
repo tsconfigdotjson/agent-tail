@@ -1,0 +1,7 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: the TUI permission prompt is declined (option 4). The tool's row is `GENERIC`/`ERROR` with `user denied permission to run command`, and the turn ends there: firm interrupted. Captured by `harness-ci/driver/scenarios/antigravity_approval_denied.json`."
+redaction = "redaction.json"

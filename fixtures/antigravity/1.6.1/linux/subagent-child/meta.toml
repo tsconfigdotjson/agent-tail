@@ -1,0 +1,7 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: the subagent's own conversation from the `subagent` capture. Step 0 is a `SYSTEM_MESSAGE` from `sender=<parent conversation id>` carrying its task, not a `USER_INPUT`; the database names the parent. Captured by `harness-ci/driver/scenarios/antigravity_subagent.json`."
+redaction = "redaction.json"

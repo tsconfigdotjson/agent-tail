@@ -2,8 +2,8 @@
 
 This note is based on a read-only survey of one rollout (`cli_version`
 `0.118.0-alpha.2`, `source: vscode`, written by the VS Code extension), plus live harness runs
-and fixtures for **0.160.1**. Treat the 0.118 details as one sample; the 0.160.1 evidence is
-stronger.
+and fixtures for **0.160.1** and **0.179.0**. Treat the 0.118 details as one sample; the
+0.160.1 and 0.179.0 evidence is stronger.
 
 ## Paths and layout
 ```
@@ -47,6 +47,49 @@ current docs mark it retired, and `-a` accepts only `on-request` and `never`.
 `codex resume <id>` appended the new prompt to the same rollout file (one file, two prompts).
 The live CLI produced no `.jsonl.zst`; compressed history and resume from an older day folder
 remain covered by fixtures rather than this survey.
+
+## Live CLI check: 0.179.0
+
+Codex CLI **0.179.0** from npm was run on 2026-12-19 through all fifteen driver scenarios in
+`harness-ci/ci/scenarios-codex.txt`, and 0.160.1 through the same scenarios on the same host
+for a like-for-like comparison. Every scenario passed on both with the adapter unchanged, and
+`agent-tail events` produced no `unknown` event for any 0.179.0 rollout. Fixtures are under
+`fixtures/codex/0.179/linux/`.
+
+What is the same:
+
+- **Rollout files.** `sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl` below an absolute
+  `CODEX_HOME`, the same `{timestamp, type, payload}` envelope, the same record types and
+  tool names. `codex resume <id>` still appends to the same file.
+- **`session_meta.cwd`** is still the session's working directory, and `turn_context.cwd`
+  still repeats it each turn. `id`, `session_id`, `cli_version`, `originator`, `source` and
+  `model_provider` are unchanged.
+- **Approval.** `-a` still takes only `on-request` and `never`. A pending approval is still a
+  `response_item/function_call` with no `function_call_output` and nothing else: no approval
+  request or decision record reaches the rollout, so `on-request` is still the inferred stall
+  and `never` still firm `running_tool`. `request_user_input` is the same shape.
+- **Usage limit.** Still `task_complete.error` with
+  `codex_error_info: {"response_too_many_failed_attempts": {"http_status_code": 429}}` and no
+  reset time.
+
+What changed, none of it read for status:
+
+| record | 0.179.0 |
+|---|---|
+| `session_meta` | adds `account_scoped` |
+| `turn_context` | no longer has `current_date`, `timezone` or `workspace_roots` |
+| `event_msg/task_started` | adds `turn_attribution.{turn_id, root_turn_id, parent_turn_id, turn_trigger, initiating_agent_path}` |
+| `event_msg/task_complete`, `turn_aborted` | add `root_turn_id` |
+| `task_complete.error.message` (429) | longer text: `exceeded retry limit, last status: 429 Too Many Requests. Try again later. If this keeps happening, check your provider's rate limits.` |
+| `event_msg/token_count` | `info` adds `last_usage_includes_reasoning` |
+| `event_msg/thread_settings_applied` | adds `reasoning_effort`, `requested_approvals_reviewer`, `guardian_retention`; drops `reasoning_summary` |
+| `event_msg/item_completed` | a command item no longer has `stdout`, `stderr` or `formatted_output` |
+| `response_item/function_call`, `message` | add `status`; `message` can add `internal_chat_message_metadata_passthrough` |
+| `token_usage_record`, `world_state` | add `model`; add `state.model_catalog`, `state.model_catalog_change` |
+
+One difference outside the rollout: 0.179.0 **writes `session_index.jsonl` again**
+(`{"id","thread_name","updated_at"}`, the thread name being the first prompt in these runs);
+0.160.1 did not. The tracker's index reader already uses it for the title.
 
 ## Record catalogue (1 rollout; counts)
 Envelope: `{timestamp, type, payload}`.
@@ -103,7 +146,7 @@ Enums seen: `approval_policy: on-request`; `sandbox_policy.type: workspace-write
 
 ## Versions seen
 `cli_version` 0.118.0-alpha.2 in the original one-rollout survey. CI and committed fixtures use
-0.160.1.
+0.160.1 and 0.179.0.
 
 ## How agent-tail handles these records
 
@@ -118,7 +161,7 @@ Enums seen: `approval_policy: on-request`; `sandbox_policy.type: workspace-write
 - Skips `.jsonl.zst` compressed history by design; live sessions are not compressed.
 
 ## Open questions
-- Approval requests are not written to rollouts in 0.160.1. Recheck a future CLI before relying
-  on an approval event; the current scenarios assert the negative.
+- Approval requests are not written to rollouts in 0.160.1 or 0.179.0. Recheck a future CLI
+  before relying on an approval event; the current scenarios assert the negative.
 - `CODEX_HOME` is confirmed against 0.160.1 for absolute paths. Older-day-folder resume and
   `.jsonl.zst` history still need a session old enough to exercise them.

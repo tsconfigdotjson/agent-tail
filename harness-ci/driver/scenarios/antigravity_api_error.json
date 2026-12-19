@@ -1,0 +1,15 @@
+{
+  "name": "antigravity_api_error",
+  "description": "The mock returns HTTP 529, which Antigravity CLI does not retry and writes no transcript row for. The conversation database's last execution ended in an error, so the session rests firm Errored.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/api_error_529.json",
+  "prompt": "trigger an error",
+  "run_for_ms": 30000,
+  "expected_activity": [
+    {
+      "activity": "errored",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

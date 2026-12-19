@@ -1,0 +1,7 @@
+harness = "codex"
+version = "0.179.0"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Codex 0.179.0 against the mock returning HTTP 429: `task_complete.error` records the exhausted retries, with a longer message than 0.160.1 and the same `codex_error_info`; firm errored with `stop_reason: usage_limit` and no reset time. Captured by `harness-ci/driver/scenarios/codex_usage_limit.json`."
+redaction = "redaction.json"

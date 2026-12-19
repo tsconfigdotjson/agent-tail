@@ -47,11 +47,18 @@ class MatrixTests(unittest.TestCase):
         self.assertIn({"label": "latest", "version": "1.1.0", "os": "macos-latest"}, copilot)
         self.assertEqual(len(copilot), 4)
 
+    def test_antigravity_has_a_pinned_and_latest_lane(self):
+        antigravity = matrix.build_matrix("antigravity", "1.7.0")["include"]
+        self.assertIn({"label": "1.6.1", "version": "1.6.1", "os": "ubuntu-latest"}, antigravity)
+        self.assertIn({"label": "latest", "version": "1.7.0", "os": "macos-latest"}, antigravity)
+        self.assertEqual(len(antigravity), 4)
+
     def test_codex_has_a_pinned_and_latest_lane(self):
         entries = matrix.build_matrix("codex", "0.164.0")["include"]
         self.assertIn({"label": "0.160.1", "version": "0.160.1", "os": "ubuntu-latest"}, entries)
+        self.assertIn({"label": "0.179.0", "version": "0.179.0", "os": "macos-latest"}, entries)
         self.assertIn({"label": "latest", "version": "0.164.0", "os": "macos-latest"}, entries)
-        self.assertEqual(len(entries), 4)
+        self.assertEqual(len(entries), 6)
 
     def test_cursor_has_a_pinned_and_latest_lane(self):
         entries = matrix.build_matrix("cursor", "2026.10.22-27dcf5f")["include"]
@@ -70,7 +77,7 @@ class MatrixTests(unittest.TestCase):
         command = [sys.executable, str(HERE / "matrix.py"), "codex", "--latest", "0.164.0"]
         plain = subprocess.run(command, check=True, text=True, capture_output=True)
         parsed = json.loads(plain.stdout)
-        self.assertEqual(len(parsed["include"]), 4)
+        self.assertEqual(len(parsed["include"]), 6)
 
         github = subprocess.run(command + ["--github-output"], check=True, text=True, capture_output=True)
         self.assertTrue(github.stdout.startswith("value={"))

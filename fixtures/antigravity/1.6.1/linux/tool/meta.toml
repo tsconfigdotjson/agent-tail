@@ -1,0 +1,7 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: a `run_command` call written before it runs, its `GENERIC` result row, then the answer. Without the conversation database a call still pending after 20 s is only inferred to be waiting for approval. Captured by `harness-ci/driver/scenarios/antigravity_tool.json`."
+redaction = "redaction.json"

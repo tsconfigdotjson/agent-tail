@@ -1,0 +1,60 @@
+{
+  "name": "antigravity_long_tool",
+  "description": "A run_command that takes 25 s. Antigravity CLI keeps a command in the foreground for at most 10 s (WaitMsBeforeAsync is capped there), then turns it into a background task: the model is told so, answers, and is woken again by the task's report.",
+  "steps": [
+    {
+      "expect": {
+        "user_contains": "use the slow tool"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "tool_use",
+            "name": "run_command",
+            "input": {
+              "CommandLine": "sleep 25; printf agy-slow-ok",
+              "toolSummary": "Sleep, then print",
+              "WaitMsBeforeAsync": 60000
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 11,
+          "output_tokens": 6
+        }
+      }
+    },
+    {
+      "expect": {
+        "tool_result_contains": "background task"
+      },
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Still running; I will report when it finishes."
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7
+        }
+      }
+    },
+    {
+      "expect": {},
+      "reply": {
+        "content": [
+          {
+            "type": "text",
+            "text": "The slow tool ran."
+          }
+        ],
+        "usage": {
+          "input_tokens": 13,
+          "output_tokens": 7
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 is frozen on an `ask_question` dialog (firm awaiting_answer), then wakes, is answered, and completes the turn."
+redaction = "redaction.json"
+notes = "NOTES.md"

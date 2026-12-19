@@ -217,6 +217,12 @@ pub(crate) struct Session {
     /// was written. The transcript rules use it only while it is at least as new as the last
     /// transcript entry, so a throttled read can't rewind a newer transcript.
     pub(crate) db_status: Option<(Activity, f64)>,
+    /// The error that goes with a database status of `Errored` (Antigravity CLI's
+    /// conversation database records an API error the transcript has no row for).
+    pub(crate) db_error: Option<String>,
+    /// Antigravity CLI: the transcript `step_index` that replaces the database status once
+    /// it is read, so a snapshot can't outlive the step it described.
+    pub(crate) db_until_step: Option<u64>,
     /// State carried across records while they are parsed into events (prompt-format
     /// dedupe and usage high-water marks).
     pub(crate) parse_state: crate::event::ParseState,
@@ -274,6 +280,8 @@ impl Session {
             mtime: 0.0,
             helper_mtime: 0.0,
             db_status: None,
+            db_error: None,
+            db_until_step: None,
             parse_state: crate::event::ParseState::default(),
             pi_branch: Branch::default(),
             pi_records: Vec::new(),
@@ -445,6 +453,19 @@ impl Session {
             .map(|(_, at)| at)
             .unwrap_or_else(|| if self.last_at > 0.0 { self.last_at } else { self.mtime });
         let some = |t: f64| (t > 0.0).then(|| Timestamp::from_secs_f64(t));
+        // An error only the database recorded: its text, and whether it was a usage limit.
+        let db_error = self
+            .db_signal(now.as_secs_f64(), o)
+            .filter(|(activity, _)| *activity == Activity::Errored)
+            .and_then(|_| self.db_error.clone());
+        let db_limit =
+            db_error.as_ref().and_then(|error| crate::event::usage_limit_stop(&Value::String(error.clone())));
+        let (error, stop_reason, resets_at) = match db_error {
+            Some(error) => {
+                (Some(error), db_limit.map(|_| StopReason::UsageLimit), db_limit.and_then(|limit| limit.resets_at))
+            }
+            None => (self.error.clone(), self.stop_reason, self.resets_at),
+        };
         SessionState {
             harness: self.harness,
             activity,
@@ -457,9 +478,9 @@ impl Session {
             pending_wakeups: self.pending_wakeups(),
             permission: self.permission,
             sandbox: self.sandbox,
-            error: self.error.clone(),
-            stop_reason: self.stop_reason,
-            resets_at: self.resets_at.and_then(some),
+            error,
+            stop_reason,
+            resets_at: resets_at.and_then(some),
             meta: SessionMeta {
                 project: self.project.clone(),
                 folder: self.folder.clone(),
@@ -521,7 +542,17 @@ impl Session {
     /// transcript entry, and not promoting a pending ask-the-user question to thinking.
     fn db_signal(&self, now: f64, o: &ReducerOptions) -> Option<(Activity, f64)> {
         let (activity, at) = self.db_status?;
-        if at < self.last_at || !(0.0..=o.idle_after.as_secs_f64()).contains(&(now - at)) {
+        if let Some(until) = self.db_until_step
+            && self.parse_state.antigravity.last_step.is_some_and(|read| read >= until)
+        {
+            return None;
+        }
+        // A step status is checked against the transcript by step index each time it is set,
+        // so it needs no time comparison: a call's step is dated when its generation was
+        // dispatched, which can be before the result of the call ahead of it. Its database
+        // can also be written a moment after this poll's `now` was taken.
+        let (at, lead) = if self.db_until_step.is_some() { (at.max(self.last_at), 2.0) } else { (at, 0.0) };
+        if at < self.last_at || !(-lead..=o.idle_after.as_secs_f64()).contains(&(now - at)) {
             return None;
         }
         if self.last == Last::Question && activity == Activity::Thinking {
@@ -730,6 +761,21 @@ impl Session {
         self.db_status = status;
     }
 
+    /// A status from Antigravity CLI's conversation database: like [`set_db_status`]
+    /// (Self::set_db_status), with the error text an `Errored` status has and the transcript
+    /// step that replaces it.
+    #[cfg(feature = "sqlite")]
+    pub(crate) fn set_db_step_status(
+        &mut self,
+        status: Option<(Activity, f64)>,
+        error: Option<String>,
+        until: Option<u64>,
+    ) {
+        self.db_status = status;
+        self.db_error = error;
+        self.db_until_step = until;
+    }
+
     /// The harness recorded a permission mode (`None`: it doesn't record one).
     pub(crate) fn set_permission(&mut self, mode: Option<PermissionMode>) {
         self.permission = mode;
@@ -785,8 +831,12 @@ impl Session {
     pub(crate) fn prompt_in_order(&mut self, text: &str, t: f64) -> Option<String> {
         // A new user prompt starts a new interaction: helpers from the last one are gone.
         // Model-step turn starts are not prompts and keep their background launches.
-        self.background_agents = 0;
-        self.launched_helpers.clear();
+        // Antigravity CLI's background tasks outlive a prompt: each is closed by its own
+        // report, or by the notice written when the CLI is restarted.
+        if self.harness != Harness::Antigravity {
+            self.background_agents = 0;
+            self.launched_helpers.clear();
+        }
         self.set(Last::Prompt, t);
         let first = text.lines().map(str::trim).find(|l| !l.is_empty())?.to_string();
         self.push_log(ActivityLine::Prompt { text: first.clone() });

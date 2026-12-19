@@ -75,6 +75,7 @@ fn harness_for(scenario: &Path, root: &Path) -> Harness {
         "opencode" => Harness::OpenCode,
         "gemini" => Harness::Gemini,
         "copilot" => Harness::Copilot,
+        "antigravity" => Harness::Antigravity,
         other => panic!("{}: unknown harness folder {other}", scenario.display()),
     }
 }

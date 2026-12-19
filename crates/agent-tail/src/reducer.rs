@@ -407,6 +407,13 @@ impl SessionReducer {
         &self.session.session_id
     }
 
+    /// Antigravity CLI: the conversation that started this one as its subagent, if step 0 is
+    /// that conversation's prompt. A subagent's conversation sits beside its parent's under
+    /// `brain/`, so this is the only thing that tells it from a session of the user's.
+    pub fn subagent_of(&self) -> Option<&str> {
+        self.session.parse_state.antigravity.parent.as_deref()
+    }
+
     /// Use a title from Codex's `session_index.jsonl`; later prompts don't overwrite it.
     pub fn set_index_title(&mut self, title: Option<&str>) {
         self.session.set_index_title(title);
@@ -422,6 +429,42 @@ impl SessionReducer {
     /// to the transcript rules. A status older than the last transcript entry is ignored.
     pub fn set_composer_status(&mut self, status: Option<(Activity, Timestamp)>) {
         self.session.set_db_status(status.map(|(activity, at)| (activity, at.as_secs_f64())));
+    }
+
+    /// Use what Antigravity CLI's conversation database says (see
+    /// [`read_antigravity_db`](crate::read_antigravity_db)): a permission prompt or question
+    /// that is waiting, a turn the user stopped while the model was thinking, or an API error
+    /// the CLI gave up on, none of which the transcript has a row for; and the workspace
+    /// folder, which no transcript line carries. `None` returns to the transcript rules. The
+    /// database is ignored once the transcript has read past the step it described.
+    #[cfg(feature = "sqlite")]
+    pub fn set_antigravity_conversation(&mut self, conversation: Option<&crate::AntigravityConversation>) {
+        let read = self.session.parse_state.antigravity.last_step;
+        let status = conversation.and_then(|conversation| conversation.status(read));
+        match status {
+            Some(status) => self.session.set_db_step_status(
+                Some((status.activity, status.at.as_secs_f64())),
+                status.error,
+                Some(status.until_step),
+            ),
+            None => self.session.set_db_step_status(None, None, None),
+        }
+        if let Some(conversation) = conversation {
+            if let Some(workspace) = conversation.workspace.as_deref() {
+                self.set_cwd(workspace);
+            }
+            if self.session.parse_state.antigravity.parent.is_none() {
+                self.session.parse_state.antigravity.parent.clone_from(&conversation.parent);
+            }
+        }
+    }
+
+    /// Tell the reducer the session's working directory when its transcript doesn't
+    /// (Antigravity CLI: `cache/last_conversations.json` or the conversation database).
+    pub fn set_cwd(&mut self, cwd: &str) {
+        if !cwd.is_empty() {
+            self.session.set_cwd(cwd);
+        }
     }
 
     /// When the session was last seen at work: its transcript's last write, or a helper's.

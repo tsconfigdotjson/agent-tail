@@ -242,6 +242,7 @@ fn ci_scenarios(root: &Path) -> Result<BTreeMap<String, BTreeSet<String>>, Strin
         "scenarios-opencode.txt",
         "scenarios-gemini.txt",
         "scenarios-copilot.txt",
+        "scenarios-antigravity.txt",
     ] {
         let path = root.join("harness-ci/ci").join(name);
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
@@ -266,6 +267,8 @@ fn ci_scenarios(root: &Path) -> Result<BTreeMap<String, BTreeSet<String>>, Strin
                         "gemini".into()
                     } else if name.contains("copilot") {
                         "copilot".into()
+                    } else if name.contains("antigravity") {
+                        "antigravity".into()
                     } else {
                         "claude_code".into()
                     }

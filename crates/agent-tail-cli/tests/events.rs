@@ -65,6 +65,12 @@ fn prints_normalized_events_as_json_lines() {
     assert!(gemini.iter().any(|event| event["type"] == "tool_result"), "{gemini:#?}");
     assert!(gemini.iter().any(|event| event["type"] == "turn_end"), "{gemini:#?}");
 
+    let antigravity = events("antigravity/1.6.1/linux/background-command/input/session.jsonl");
+    for kind in ["user_prompt", "tool_call", "helper_spawn", "helper_end", "usage", "turn_end"] {
+        assert!(antigravity.iter().any(|event| event["type"] == kind), "{kind}: {antigravity:#?}");
+    }
+    assert!(antigravity.iter().all(|event| event["harness"] == "antigravity"));
+
     let copilot = events("copilot/1.0.103/linux/permission-denied/input/session.jsonl");
     assert!(copilot.iter().any(|event| event["type"] == "approval_requested"), "{copilot:#?}");
     assert!(copilot.iter().any(|event| event["type"] == "approval_completed"), "{copilot:#?}");
@@ -102,10 +108,42 @@ fn committed_expected_events_match_their_inputs() {
         "opencode/1.19.4/linux/child-session",
         "claude-code/2.1.312/linux/ci-claude_usage_limit",
         "codex/0.160/linux/ci-codex_usage_limit",
+        "codex/0.179/linux/ci-codex_approval_never",
+        "codex/0.179/linux/ci-codex_approval_pending",
+        "codex/0.179/linux/ci-codex_hard_kill_mid_tool",
+        "codex/0.179/linux/ci-codex_plain_qa",
+        "codex/0.179/linux/ci-codex_request_user_input",
+        "codex/0.179/linux/ci-codex_resume",
+        "codex/0.179/linux/ci-codex_sigstop_wake_approval",
+        "codex/0.179/linux/ci-codex_usage_limit",
         "pi/1.4/linux/ci-pi_usage_limit",
         "copilot/1.0.103/linux/ci-copilot_usage_limit",
         "opencode/1.19.4/linux/ci-opencode_usage_limit",
         "gemini/0.65.0/linux/ci-gemini_usage_limit",
+        "antigravity/1.6.1/linux/api-error",
+        "antigravity/1.6.1/linux/ask-question",
+        "antigravity/1.6.1/linux/background-command",
+        "antigravity/1.6.1/linux/ci-antigravity_hard_kill_mid_tool",
+        "antigravity/1.6.1/linux/ci-antigravity_sigstop_wake_answer",
+        "antigravity/1.6.1/linux/ci-antigravity_sigstop_wake_approval",
+        "antigravity/1.6.1/linux/ci-antigravity_sigstop_wake_done",
+        "antigravity/1.6.1/linux/ci-antigravity_sigstop_wake_done_long_gap",
+        "antigravity/1.6.1/linux/ci-antigravity_usage_limit",
+        "antigravity/1.6.1/linux/hard-kill-resume",
+        "antigravity/1.6.1/linux/interrupt-thinking",
+        "antigravity/1.6.1/linux/interrupt-tool",
+        "antigravity/1.6.1/linux/long-tool",
+        "antigravity/1.6.1/linux/parallel-tools",
+        "antigravity/1.6.1/linux/permission-denied",
+        "antigravity/1.6.1/linux/permission-denied-print",
+        "antigravity/1.6.1/linux/permission-prompt",
+        "antigravity/1.6.1/linux/plain-qa",
+        "antigravity/1.6.1/linux/resume",
+        "antigravity/1.6.1/linux/schedule",
+        "antigravity/1.6.1/linux/subagent",
+        "antigravity/1.6.1/linux/subagent-child",
+        "antigravity/1.6.1/linux/tool",
+        "antigravity/1.6.1/linux/usage-limit",
     ] {
         let got = events(&format!("{input}/input/session.jsonl"));
         let expected = fixture(&format!("{input}/expected/events.jsonl"));

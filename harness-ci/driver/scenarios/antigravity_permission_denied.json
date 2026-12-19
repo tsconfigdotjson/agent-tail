@@ -1,0 +1,22 @@
+{
+  "name": "antigravity_permission_denied",
+  "description": "Print mode without --dangerously-skip-permissions has no one to ask: the tool step fails with `user denied permission` and the turn ends there, as it does when the prompt is declined in the TUI.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_approval.json",
+  "command": [
+    "agy",
+    "--no-server",
+    "--settings",
+    "{\"modelProvider\":\"gemini\"}",
+    "-p"
+  ],
+  "prompt": "run the command",
+  "run_for_ms": 30000,
+  "expected_activity": [
+    {
+      "activity": "interrupted",
+      "when": "end",
+      "certainty": "firm"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: print mode without `--dangerously-skip-permissions` has no one to ask. The tool step is written `CANCELED` at once and the run ends: firm interrupted. Captured by `harness-ci/driver/scenarios/antigravity_permission_denied.json`."
+redaction = "redaction.json"

@@ -1,0 +1,5 @@
+{"after_line":2,"now_offset_s":0,"activity":"running_tool","certainty":"firm","reason":"tool_call_pending","title":"run the command"}
+{"after_line":2,"now_offset_s":25,"activity":"awaiting_approval","certainty":"inferred","reason":"tool_call_stalled"}
+{"after_line":2,"now_offset_s":1,"conversation_db":"conversation-db.json","activity":"awaiting_approval","certainty":"firm","reason":"composer_status"}
+{"after_line":2,"now_offset_s":25,"conversation_db":"conversation-db.json","activity":"awaiting_approval","certainty":"firm","reason":"composer_status"}
+{"after_line":2,"now_offset_s":905,"conversation_db":"conversation-db.json","activity":"idle","certainty":"firm","reason":"no_writes_for","out_tokens":6}

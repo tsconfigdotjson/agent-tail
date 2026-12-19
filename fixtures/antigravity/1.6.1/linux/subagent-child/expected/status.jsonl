@@ -1,0 +1,5 @@
+{"after_line":1,"now_offset_s":0,"activity":"thinking","certainty":"firm","reason":"prompt_sent"}
+{"after_line":2,"now_offset_s":0,"activity":"running_tool","certainty":"firm","reason":"tool_call_pending"}
+{"after_line":3,"now_offset_s":0,"activity":"thinking","certainty":"firm","reason":"tool_result_in"}
+{"after_line":4,"now_offset_s":0,"activity":"done","certainty":"firm","reason":"turn_ended"}
+{"after_line":4,"now_offset_s":1,"conversation_db":"conversation-db.json","activity":"done","certainty":"firm","reason":"turn_ended","out_tokens":13}

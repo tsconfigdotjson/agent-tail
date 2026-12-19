@@ -1,0 +1,32 @@
+{
+  "name": "antigravity_interrupt_thinking",
+  "description": "Esc while the model is thinking. Antigravity CLI appends nothing to the transcript; the database's last execution was canceled by the user, so the session rests firm Interrupted.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_interrupt_thinking.json",
+  "pty": true,
+  "command": [
+    "agy",
+    "--no-server",
+    "--settings",
+    "{\"modelProvider\":\"gemini\"}",
+    "--dangerously-skip-permissions"
+  ],
+  "prompt": "think slowly",
+  "keys": [
+    {
+      "on": "working",
+      "send": "\u001b",
+      "after_ms": 4000,
+      "occurrence": 0
+    }
+  ],
+  "run_for_ms": 20000,
+  "expected_activity": [
+    {
+      "activity": "interrupted",
+      "when": "end",
+      "certainty": "firm",
+      "screen": "idle"
+    }
+  ]
+}

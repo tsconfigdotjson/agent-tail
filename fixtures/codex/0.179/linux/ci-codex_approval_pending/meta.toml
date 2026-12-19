@@ -1,0 +1,7 @@
+harness = "codex"
+version = "0.179.0"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Codex 0.179.0 against the mock, `approval_policy = on-request`: the escalated `exec_command` is a `function_call` with no output while the approval prompt is up. Still no approval record in the rollout, so the wait is inferred after the stall. Captured by `harness-ci/driver/scenarios/codex_approval_pending.json`."
+redaction = "redaction.json"

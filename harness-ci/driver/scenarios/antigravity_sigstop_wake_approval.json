@@ -1,0 +1,36 @@
+{
+  "name": "antigravity_sigstop_wake_approval",
+  "description": "Antigravity CLI is frozen on its permission prompt (firm awaiting_approval from the conversation database), then wakes, is approved, and completes the turn.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_approval.json",
+  "pty": true,
+  "command": [
+    "agy",
+    "--no-server",
+    "--settings",
+    "{\"modelProvider\":\"gemini\"}"
+  ],
+  "prompt": "run the command",
+  "freeze": {
+    "on_activity": "awaiting_approval",
+    "after_ms": 500,
+    "for_ms": 3000,
+    "resume_delay_ms": 1000,
+    "resume_send": "\r"
+  },
+  "run_for_ms": 45000,
+  "expected_activity": [
+    {
+      "activity": "awaiting_approval",
+      "when": "ever",
+      "certainty": "firm",
+      "screen": "permission_prompt"
+    },
+    {
+      "activity": "done",
+      "when": "end",
+      "certainty": "firm",
+      "screen": "idle"
+    }
+  ]
+}

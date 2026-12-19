@@ -1,0 +1,8 @@
+harness = "antigravity"
+version = "1.6.1"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-19"
+description = "Antigravity CLI 1.6.1 against the harness mock: a finished print-mode conversation resumed with `--conversation <id> -p`. The same file gains the second `USER_INPUT`, a `sender=system` restart notice, and the answer. Captured by `harness-ci/driver/scenarios/antigravity_resume.json`."
+redaction = "redaction.json"
+notes = "NOTES.md"

@@ -1,0 +1,23 @@
+{
+  "name": "antigravity_approval_pending",
+  "description": "The TUI's permission prompt, never answered. The transcript shows only the pending call; the database's WAITING step makes it a firm awaiting_approval.",
+  "harness": "antigravity",
+  "mock": "../../mock-server/scenarios/antigravity_approval.json",
+  "pty": true,
+  "command": [
+    "agy",
+    "--no-server",
+    "--settings",
+    "{\"modelProvider\":\"gemini\"}"
+  ],
+  "prompt": "run the command",
+  "run_for_ms": 20000,
+  "expected_activity": [
+    {
+      "activity": "awaiting_approval",
+      "when": "end",
+      "certainty": "firm",
+      "screen": "permission_prompt"
+    }
+  ]
+}

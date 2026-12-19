@@ -1,0 +1,2 @@
+{"after_line":2,"now_offset_s":0,"activity":"running_tool","certainty":"firm","reason":"tool_call_pending","title":"run the command"}
+{"after_line":3,"now_offset_s":0,"activity":"interrupted","certainty":"firm","reason":"interrupted","out_tokens":6}

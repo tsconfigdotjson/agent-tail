@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "file": "session.jsonl",
+  "lorem": false,
+  "lines": 6,
+  "bytes_before": 2576,
+  "bytes_after": 2578,
+  "replacements": {
+    "home_path": 2
+  },
+  "offsets": [
+    {
+      "line": 1,
+      "before_start": 0,
+      "before_end": 565,
+      "after_start": 0,
+      "after_end": 565,
+      "delta": 0
+    },
+    {
+      "line": 2,
+      "before_start": 565,
+      "before_end": 926,
+      "after_start": 565,
+      "after_end": 926,
+      "delta": 0
+    },
+    {
+      "line": 3,
+      "before_start": 926,
+      "before_end": 1371,
+      "after_start": 926,
+      "after_end": 1372,
+      "delta": 1
+    },
+    {
+      "line": 4,
+      "before_start": 1371,
+      "before_end": 1629,
+      "after_start": 1372,
+      "after_end": 1630,
+      "delta": 1
+    },
+    {
+      "line": 5,
+      "before_start": 1629,
+      "before_end": 2346,
+      "after_start": 1630,
+      "after_end": 2348,
+      "delta": 2
+    },
+    {
+      "line": 6,
+      "before_start": 2346,
+      "before_end": 2576,
+      "after_start": 2348,
+      "after_end": 2578,
+      "delta": 2
+    }
+  ],
+  "findings": [
+    {
+      "line": 3,
+      "kind": "home_path",
+      "placeholder": "<user>"
+    },
+    {
+      "line": 5,
+      "kind": "home_path",
+      "placeholder": "<user>"
+    }
+  ],
+  "malformed_lines": []
+}

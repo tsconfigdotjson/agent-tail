@@ -1,0 +1,3 @@
+{"after_line":2,"now_offset_s":0,"activity":"running_tool","certainty":"firm","reason":"tool_call_pending","title":"run the command"}
+{"after_line":3,"now_offset_s":0,"activity":"interrupted","certainty":"firm","reason":"interrupted"}
+{"after_line":3,"now_offset_s":5,"conversation_db":"conversation-db.json","activity":"interrupted","certainty":"firm","reason":"composer_status","out_tokens":6}

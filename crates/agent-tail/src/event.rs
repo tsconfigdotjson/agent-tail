@@ -377,7 +377,8 @@ fn reset_in_text(text: &str) -> Option<f64> {
         for next in words.iter().skip(index + 1).take(4) {
             let next =
                 next.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != ':' && c != '+' && c != '.');
-            if let Some(time) = Timestamp::parse_rfc3339(next) {
+            // A time that ends its sentence keeps the full stop ("…reset at 2026-12-20T03:50:00Z.").
+            if let Some(time) = Timestamp::parse_rfc3339(next.trim_end_matches('.')) {
                 return Some(time.as_secs_f64());
             }
         }
@@ -759,6 +760,8 @@ pub(crate) struct ParseState {
     pub(crate) copilot_helpers: HashMap<String, CopilotParseState>,
     /// Claude Code scheduled-wakeup tool calls whose result has not arrived yet.
     pub(crate) claude_wakeups: HashMap<String, ClaudeWakeupCall>,
+    /// Antigravity CLI: calls awaiting their result row, background tasks, the last step.
+    pub(crate) antigravity: adapters::antigravity::AntigravityParseState,
 }
 
 /// A prompt's tag wrappers (`<user_query>…</user_query>`, `<timestamp>…</timestamp>`, …).
@@ -856,7 +859,12 @@ impl Session {
                     // Claude Code dropped the generated `ai-title` record in 2.1.322, so
                     // keep the opening prompt as its fallback. An `ai-title` from an older
                     // version still wins when it arrives.
-                    Harness::ClaudeCode | Harness::Codex | Harness::Pi | Harness::Gemini | Harness::Copilot => {
+                    Harness::ClaudeCode
+                    | Harness::Codex
+                    | Harness::Pi
+                    | Harness::Gemini
+                    | Harness::Copilot
+                    | Harness::Antigravity => {
                         if let Some(first) = self.prompt(text, t) {
                             self.set_title_from_prompt(first);
                         }
