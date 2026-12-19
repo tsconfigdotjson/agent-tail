@@ -203,6 +203,8 @@ fn line_ask(line: &str) -> bool {
         return false;
     }
     phrase_near_start(line, "enter to select")
+        // 2.1.353 leads with the arrows: "↑/↓ to navigate · enter to select · esc to cancel".
+        || (phrase_near_start(line, "to navigate") && line.contains("enter to select"))
         || phrase_near_start(line, "type something.")
         || phrase_near_start(line, "would you like to proceed?")
         || phrase_near_start(line, "ready to code?")
@@ -428,6 +430,26 @@ mod tests {
             esc to interrupt
         "#;
         assert_eq!(claude(screen).state, ScreenState::Working);
+    }
+
+    #[test]
+    fn detects_the_ask_user_question_of_2_1_353() {
+        let screen = r#"
+            ❯ ask which library
+
+            ────────────────────────────────────────
+              Ask · Library
+
+              Which library should we use for dates?
+              ❯ 1. Chrono (Recommended)
+                   Full-featured date and time library
+                2. Time
+                   Smaller standard-style crate
+                3. Type something else
+
+              ↑/↓ to navigate · enter to select · esc to cancel
+        "#;
+        assert_eq!(claude(screen).state, ScreenState::AskUserQuestion);
     }
 
     #[test]
