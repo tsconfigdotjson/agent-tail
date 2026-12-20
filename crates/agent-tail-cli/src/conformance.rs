@@ -391,7 +391,7 @@ fn run_database_checkpoints(
         seen[index] = true;
         let offset = checkpoint["now_offset_s"].as_f64().unwrap_or_default();
         if offset < 0.0 {
-            return Err(format!("after database snapshot: now_offset_s must not be negative"));
+            return Err("after database snapshot: now_offset_s must not be negative".to_string());
         }
         let now = at + Duration::from_secs_f64(offset);
         let state = serde_json::to_value(reducer.state(now)).map_err(|e| e.to_string())?;

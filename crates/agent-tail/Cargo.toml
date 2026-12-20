@@ -19,7 +19,7 @@ sqlite = ["dep:rusqlite"]
 
 [dependencies]
 memchr.workspace = true
-rusqlite = { version = "0.40.1", default-features = false, features = ["bundled"], optional = true }
+rusqlite = { version = "0.41.1", default-features = false, features = ["bundled"], optional = true }
 serde.workspace = true
 serde_json.workspace = true
 

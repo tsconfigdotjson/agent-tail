@@ -60,7 +60,7 @@ deterministic and testable.
 
 ## Quick start
 
-Build from source with Rust 1.88 or newer (edition 2024). The crates are not published to
+Build from source with Rust 1.89 or newer (edition 2024). The crates are not published to
 crates.io yet; `publish = false` is intentional for now.
 
 ```sh
