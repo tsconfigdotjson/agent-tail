@@ -5,8 +5,8 @@ members = ["crates/agent-tail", "crates/agent-tail-cli"]
 [workspace.package]
 version = "0.0.0"
 edition = "2024"
-# Let chains (`if let … && …`) need 1.88.
-rust-version = "1.88"
+# Let chains (`if let … && …`) need 1.88; rusqlite 0.41, for the `sqlite` feature, needs 1.89.
+rust-version = "1.89"
 repository = "https://github.com/tsconfigdotjson/agent-tail"
 license = "MIT"
 publish = false
