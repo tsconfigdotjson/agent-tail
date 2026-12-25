@@ -1,0 +1,935 @@
+{
+  "format": 1,
+  "file": "session.jsonl",
+  "lorem": false,
+  "lines": 65,
+  "bytes_before": 371611,
+  "bytes_after": 366495,
+  "replacements": {
+    "email": 3,
+    "home_path": 7,
+    "host": 45,
+    "secret_entropy": 20,
+    "secret_key": 4
+  },
+  "offsets": [
+    {
+      "line": 1,
+      "before_start": 0,
+      "before_end": 80,
+      "after_start": 0,
+      "after_end": 75,
+      "delta": -5
+    },
+    {
+      "line": 2,
+      "before_start": 80,
+      "before_end": 160,
+      "after_start": 75,
+      "after_end": 150,
+      "delta": -10
+    },
+    {
+      "line": 3,
+      "before_start": 160,
+      "before_end": 221,
+      "after_start": 150,
+      "after_end": 206,
+      "delta": -15
+    },
+    {
+      "line": 4,
+      "before_start": 221,
+      "before_end": 301,
+      "after_start": 206,
+      "after_end": 281,
+      "delta": -20
+    },
+    {
+      "line": 5,
+      "before_start": 301,
+      "before_end": 408,
+      "after_start": 281,
+      "after_end": 391,
+      "delta": -17
+    },
+    {
+      "line": 6,
+      "before_start": 408,
+      "before_end": 602,
+      "after_start": 391,
+      "after_end": 573,
+      "delta": -29
+    },
+    {
+      "line": 7,
+      "before_start": 602,
+      "before_end": 1167,
+      "after_start": 573,
+      "after_end": 1092,
+      "delta": -75
+    },
+    {
+      "line": 8,
+      "before_start": 1167,
+      "before_end": 2577,
+      "after_start": 1092,
+      "after_end": 2456,
+      "delta": -121
+    },
+    {
+      "line": 9,
+      "before_start": 2577,
+      "before_end": 3394,
+      "after_start": 2456,
+      "after_end": 3233,
+      "delta": -161
+    },
+    {
+      "line": 10,
+      "before_start": 3394,
+      "before_end": 5326,
+      "after_start": 3233,
+      "after_end": 5086,
+      "delta": -240
+    },
+    {
+      "line": 11,
+      "before_start": 5326,
+      "before_end": 12023,
+      "after_start": 5086,
+      "after_end": 11685,
+      "delta": -338
+    },
+    {
+      "line": 12,
+      "before_start": 12023,
+      "before_end": 26202,
+      "after_start": 11685,
+      "after_end": 25633,
+      "delta": -569
+    },
+    {
+      "line": 13,
+      "before_start": 26202,
+      "before_end": 29326,
+      "after_start": 25633,
+      "after_end": 28716,
+      "delta": -610
+    },
+    {
+      "line": 14,
+      "before_start": 29326,
+      "before_end": 29891,
+      "after_start": 28716,
+      "after_end": 29248,
+      "delta": -643
+    },
+    {
+      "line": 15,
+      "before_start": 29891,
+      "before_end": 29952,
+      "after_start": 29248,
+      "after_end": 29304,
+      "delta": -648
+    },
+    {
+      "line": 16,
+      "before_start": 29952,
+      "before_end": 30347,
+      "after_start": 29304,
+      "after_end": 29669,
+      "delta": -678
+    },
+    {
+      "line": 17,
+      "before_start": 30347,
+      "before_end": 30861,
+      "after_start": 29669,
+      "after_end": 30148,
+      "delta": -713
+    },
+    {
+      "line": 18,
+      "before_start": 30861,
+      "before_end": 32156,
+      "after_start": 30148,
+      "after_end": 31360,
+      "delta": -796
+    },
+    {
+      "line": 19,
+      "before_start": 32156,
+      "before_end": 61590,
+      "after_start": 31360,
+      "after_end": 60714,
+      "delta": -876
+    },
+    {
+      "line": 20,
+      "before_start": 61590,
+      "before_end": 140811,
+      "after_start": 60714,
+      "after_end": 139151,
+      "delta": -1660
+    },
+    {
+      "line": 21,
+      "before_start": 140811,
+      "before_end": 156025,
+      "after_start": 139151,
+      "after_end": 154195,
+      "delta": -1830
+    },
+    {
+      "line": 22,
+      "before_start": 156025,
+      "before_end": 157037,
+      "after_start": 154195,
+      "after_end": 155086,
+      "delta": -1951
+    },
+    {
+      "line": 23,
+      "before_start": 157037,
+      "before_end": 157145,
+      "after_start": 155086,
+      "after_end": 155187,
+      "delta": -1958
+    },
+    {
+      "line": 24,
+      "before_start": 157145,
+      "before_end": 157225,
+      "after_start": 155187,
+      "after_end": 155262,
+      "delta": -1963
+    },
+    {
+      "line": 25,
+      "before_start": 157225,
+      "before_end": 157286,
+      "after_start": 155262,
+      "after_end": 155318,
+      "delta": -1968
+    },
+    {
+      "line": 26,
+      "before_start": 157286,
+      "before_end": 157366,
+      "after_start": 155318,
+      "after_end": 155393,
+      "delta": -1973
+    },
+    {
+      "line": 27,
+      "before_start": 157366,
+      "before_end": 157427,
+      "after_start": 155393,
+      "after_end": 155449,
+      "delta": -1978
+    },
+    {
+      "line": 28,
+      "before_start": 157427,
+      "before_end": 157534,
+      "after_start": 155449,
+      "after_end": 155559,
+      "delta": -1975
+    },
+    {
+      "line": 29,
+      "before_start": 157534,
+      "before_end": 157602,
+      "after_start": 155559,
+      "after_end": 155622,
+      "delta": -1980
+    },
+    {
+      "line": 30,
+      "before_start": 157602,
+      "before_end": 158837,
+      "after_start": 155622,
+      "after_end": 156761,
+      "delta": -2076
+    },
+    {
+      "line": 31,
+      "before_start": 158837,
+      "before_end": 159615,
+      "after_start": 156761,
+      "after_end": 157477,
+      "delta": -2138
+    },
+    {
+      "line": 32,
+      "before_start": 159615,
+      "before_end": 273607,
+      "after_start": 157477,
+      "after_end": 270603,
+      "delta": -3004
+    },
+    {
+      "line": 33,
+      "before_start": 273607,
+      "before_end": 273950,
+      "after_start": 270603,
+      "after_end": 270931,
+      "delta": -3019
+    },
+    {
+      "line": 34,
+      "before_start": 273950,
+      "before_end": 275053,
+      "after_start": 270931,
+      "after_end": 271859,
+      "delta": -3194
+    },
+    {
+      "line": 35,
+      "before_start": 275053,
+      "before_end": 275161,
+      "after_start": 271859,
+      "after_end": 271960,
+      "delta": -3201
+    },
+    {
+      "line": 36,
+      "before_start": 275161,
+      "before_end": 275241,
+      "after_start": 271960,
+      "after_end": 272035,
+      "delta": -3206
+    },
+    {
+      "line": 37,
+      "before_start": 275241,
+      "before_end": 275302,
+      "after_start": 272035,
+      "after_end": 272091,
+      "delta": -3211
+    },
+    {
+      "line": 38,
+      "before_start": 275302,
+      "before_end": 275382,
+      "after_start": 272091,
+      "after_end": 272166,
+      "delta": -3216
+    },
+    {
+      "line": 39,
+      "before_start": 275382,
+      "before_end": 275443,
+      "after_start": 272166,
+      "after_end": 272222,
+      "delta": -3221
+    },
+    {
+      "line": 40,
+      "before_start": 275443,
+      "before_end": 275550,
+      "after_start": 272222,
+      "after_end": 272332,
+      "delta": -3218
+    },
+    {
+      "line": 41,
+      "before_start": 275550,
+      "before_end": 275626,
+      "after_start": 272332,
+      "after_end": 272402,
+      "delta": -3224
+    },
+    {
+      "line": 42,
+      "before_start": 275626,
+      "before_end": 276218,
+      "after_start": 272402,
+      "after_end": 272959,
+      "delta": -3259
+    },
+    {
+      "line": 43,
+      "before_start": 276218,
+      "before_end": 277507,
+      "after_start": 272959,
+      "after_end": 274150,
+      "delta": -3357
+    },
+    {
+      "line": 44,
+      "before_start": 277507,
+      "before_end": 277789,
+      "after_start": 274150,
+      "after_end": 274414,
+      "delta": -3375
+    },
+    {
+      "line": 45,
+      "before_start": 277789,
+      "before_end": 278012,
+      "after_start": 274414,
+      "after_end": 274623,
+      "delta": -3389
+    },
+    {
+      "line": 46,
+      "before_start": 278012,
+      "before_end": 278853,
+      "after_start": 274623,
+      "after_end": 275399,
+      "delta": -3454
+    },
+    {
+      "line": 47,
+      "before_start": 278853,
+      "before_end": 279236,
+      "after_start": 275399,
+      "after_end": 275765,
+      "delta": -3471
+    },
+    {
+      "line": 48,
+      "before_start": 279236,
+      "before_end": 280339,
+      "after_start": 275765,
+      "after_end": 276693,
+      "delta": -3646
+    },
+    {
+      "line": 49,
+      "before_start": 280339,
+      "before_end": 280429,
+      "after_start": 276693,
+      "after_end": 276776,
+      "delta": -3653
+    },
+    {
+      "line": 50,
+      "before_start": 280429,
+      "before_end": 281021,
+      "after_start": 276776,
+      "after_end": 277333,
+      "delta": -3688
+    },
+    {
+      "line": 51,
+      "before_start": 281021,
+      "before_end": 282284,
+      "after_start": 277333,
+      "after_end": 278498,
+      "delta": -3786
+    },
+    {
+      "line": 52,
+      "before_start": 282284,
+      "before_end": 283050,
+      "after_start": 278498,
+      "after_end": 279208,
+      "delta": -3842
+    },
+    {
+      "line": 53,
+      "before_start": 283050,
+      "before_end": 364756,
+      "after_start": 279208,
+      "after_end": 360081,
+      "delta": -4675
+    },
+    {
+      "line": 54,
+      "before_start": 364756,
+      "before_end": 365212,
+      "after_start": 360081,
+      "after_end": 360511,
+      "delta": -4701
+    },
+    {
+      "line": 55,
+      "before_start": 365212,
+      "before_end": 366315,
+      "after_start": 360511,
+      "after_end": 361439,
+      "delta": -4876
+    },
+    {
+      "line": 56,
+      "before_start": 366315,
+      "before_end": 366423,
+      "after_start": 361439,
+      "after_end": 361540,
+      "delta": -4883
+    },
+    {
+      "line": 57,
+      "before_start": 366423,
+      "before_end": 366503,
+      "after_start": 361540,
+      "after_end": 361615,
+      "delta": -4888
+    },
+    {
+      "line": 58,
+      "before_start": 366503,
+      "before_end": 366564,
+      "after_start": 361615,
+      "after_end": 361671,
+      "delta": -4893
+    },
+    {
+      "line": 59,
+      "before_start": 366564,
+      "before_end": 366644,
+      "after_start": 361671,
+      "after_end": 361746,
+      "delta": -4898
+    },
+    {
+      "line": 60,
+      "before_start": 366644,
+      "before_end": 366705,
+      "after_start": 361746,
+      "after_end": 361802,
+      "delta": -4903
+    },
+    {
+      "line": 61,
+      "before_start": 366705,
+      "before_end": 366812,
+      "after_start": 361802,
+      "after_end": 361912,
+      "delta": -4900
+    },
+    {
+      "line": 62,
+      "before_start": 366812,
+      "before_end": 366918,
+      "after_start": 361912,
+      "after_end": 362010,
+      "delta": -4908
+    },
+    {
+      "line": 63,
+      "before_start": 366918,
+      "before_end": 367510,
+      "after_start": 362010,
+      "after_end": 362567,
+      "delta": -4943
+    },
+    {
+      "line": 64,
+      "before_start": 367510,
+      "before_end": 370394,
+      "after_start": 362567,
+      "after_end": 365373,
+      "delta": -5021
+    },
+    {
+      "line": 65,
+      "before_start": 370394,
+      "before_end": 371611,
+      "after_start": 365373,
+      "after_end": 366495,
+      "delta": -5116
+    }
+  ],
+  "findings": [
+    {
+      "line": 5,
+      "kind": "secret_key",
+      "placeholder": "<secret-0001>"
+    },
+    {
+      "line": 11,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0002>"
+    },
+    {
+      "line": 11,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0002>"
+    },
+    {
+      "line": 12,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0003>"
+    },
+    {
+      "line": 12,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0004>"
+    },
+    {
+      "line": 12,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0003>"
+    },
+    {
+      "line": 12,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0004>"
+    },
+    {
+      "line": 13,
+      "kind": "home_path",
+      "placeholder": "<user>"
+    },
+    {
+      "line": 13,
+      "kind": "home_path",
+      "placeholder": "<user>"
+    },
+    {
+      "line": 18,
+      "kind": "email",
+      "placeholder": "<email>"
+    },
+    {
+      "line": 18,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 18,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 18,
+      "kind": "email",
+      "placeholder": "<email>"
+    },
+    {
+      "line": 19,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 19,
+      "kind": "home_path",
+      "placeholder": "<user>"
+    },
+    {
+      "line": 19,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0005>"
+    },
+    {
+      "line": 20,
+      "kind": "home_path",
+      "placeholder": "<user>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0005>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 20,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 21,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0002>"
+    },
+    {
+      "line": 21,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0003>"
+    },
+    {
+      "line": 21,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0004>"
+    },
+    {
+      "line": 21,
+      "kind": "home_path",
+      "placeholder": "<user>"
+    },
+    {
+      "line": 21,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 21,
+      "kind": "email",
+      "placeholder": "<email>"
+    },
+    {
+      "line": 22,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0006>"
+    },
+    {
+      "line": 28,
+      "kind": "secret_key",
+      "placeholder": "<secret-0001>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "home_path",
+      "placeholder": "<user>"
+    },
+    {
+      "line": 32,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0005>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 32,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 34,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0007>"
+    },
+    {
+      "line": 34,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0008>"
+    },
+    {
+      "line": 40,
+      "kind": "secret_key",
+      "placeholder": "<secret-0001>"
+    },
+    {
+      "line": 48,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0009>"
+    },
+    {
+      "line": 48,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0010>"
+    },
+    {
+      "line": 53,
+      "kind": "home_path",
+      "placeholder": "<user>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0005>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 53,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 55,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0011>"
+    },
+    {
+      "line": 55,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0012>"
+    },
+    {
+      "line": 61,
+      "kind": "secret_key",
+      "placeholder": "<secret-0001>"
+    },
+    {
+      "line": 64,
+      "kind": "host",
+      "placeholder": "<host>"
+    }
+  ],
+  "malformed_lines": []
+}

@@ -1,0 +1,6 @@
+harness = "claude_code"
+version = "2.1.358"
+os = "linux"
+capture = "ci-scripted"
+date = "2026-12-25"
+description = "Nightly harness capture. Ids/temp paths redacted; mock content kept."
