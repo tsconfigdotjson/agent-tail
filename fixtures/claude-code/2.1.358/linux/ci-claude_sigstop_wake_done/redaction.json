@@ -1,0 +1,226 @@
+{
+  "format": 1,
+  "file": "session.jsonl",
+  "lorem": false,
+  "lines": 19,
+  "bytes_before": 12700,
+  "bytes_after": 11737,
+  "replacements": {
+    "email": 2,
+    "host": 5,
+    "secret_entropy": 3,
+    "secret_key": 1
+  },
+  "offsets": [
+    {
+      "line": 1,
+      "before_start": 0,
+      "before_end": 61,
+      "after_start": 0,
+      "after_end": 56,
+      "delta": -5
+    },
+    {
+      "line": 2,
+      "before_start": 61,
+      "before_end": 144,
+      "after_start": 56,
+      "after_end": 134,
+      "delta": -10
+    },
+    {
+      "line": 3,
+      "before_start": 144,
+      "before_end": 205,
+      "after_start": 134,
+      "after_end": 190,
+      "delta": -15
+    },
+    {
+      "line": 4,
+      "before_start": 205,
+      "before_end": 312,
+      "after_start": 190,
+      "after_end": 300,
+      "delta": -12
+    },
+    {
+      "line": 5,
+      "before_start": 312,
+      "before_end": 506,
+      "after_start": 300,
+      "after_end": 482,
+      "delta": -24
+    },
+    {
+      "line": 6,
+      "before_start": 506,
+      "before_end": 1028,
+      "after_start": 482,
+      "after_end": 960,
+      "delta": -68
+    },
+    {
+      "line": 7,
+      "before_start": 1028,
+      "before_end": 1383,
+      "after_start": 960,
+      "after_end": 1287,
+      "delta": -96
+    },
+    {
+      "line": 8,
+      "before_start": 1383,
+      "before_end": 1857,
+      "after_start": 1287,
+      "after_end": 1728,
+      "delta": -129
+    },
+    {
+      "line": 9,
+      "before_start": 1857,
+      "before_end": 3112,
+      "after_start": 1728,
+      "after_end": 2902,
+      "delta": -210
+    },
+    {
+      "line": 10,
+      "before_start": 3112,
+      "before_end": 6887,
+      "after_start": 2902,
+      "after_end": 6511,
+      "delta": -376
+    },
+    {
+      "line": 11,
+      "before_start": 6887,
+      "before_end": 7867,
+      "after_start": 6511,
+      "after_end": 7371,
+      "delta": -496
+    },
+    {
+      "line": 12,
+      "before_start": 7867,
+      "before_end": 8995,
+      "after_start": 7371,
+      "after_end": 8412,
+      "delta": -583
+    },
+    {
+      "line": 13,
+      "before_start": 8995,
+      "before_end": 9344,
+      "after_start": 8412,
+      "after_end": 8732,
+      "delta": -612
+    },
+    {
+      "line": 14,
+      "before_start": 9344,
+      "before_end": 9424,
+      "after_start": 8732,
+      "after_end": 8807,
+      "delta": -617
+    },
+    {
+      "line": 15,
+      "before_start": 9424,
+      "before_end": 9618,
+      "after_start": 8807,
+      "after_end": 8989,
+      "delta": -629
+    },
+    {
+      "line": 16,
+      "before_start": 9618,
+      "before_end": 10153,
+      "after_start": 8989,
+      "after_end": 9480,
+      "delta": -673
+    },
+    {
+      "line": 17,
+      "before_start": 10153,
+      "before_end": 11224,
+      "after_start": 9480,
+      "after_end": 10377,
+      "delta": -847
+    },
+    {
+      "line": 18,
+      "before_start": 11224,
+      "before_end": 12351,
+      "after_start": 10377,
+      "after_end": 11417,
+      "delta": -934
+    },
+    {
+      "line": 19,
+      "before_start": 12351,
+      "before_end": 12700,
+      "after_start": 11417,
+      "after_end": 11737,
+      "delta": -963
+    }
+  ],
+  "findings": [
+    {
+      "line": 4,
+      "kind": "secret_key",
+      "placeholder": "<secret-0001>"
+    },
+    {
+      "line": 9,
+      "kind": "email",
+      "placeholder": "<email>"
+    },
+    {
+      "line": 9,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 9,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 9,
+      "kind": "email",
+      "placeholder": "<email>"
+    },
+    {
+      "line": 10,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 10,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 10,
+      "kind": "host",
+      "placeholder": "<host>"
+    },
+    {
+      "line": 11,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0002>"
+    },
+    {
+      "line": 17,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0003>"
+    },
+    {
+      "line": 17,
+      "kind": "secret_entropy",
+      "placeholder": "<secret-0004>"
+    }
+  ],
+  "malformed_lines": []
+}
